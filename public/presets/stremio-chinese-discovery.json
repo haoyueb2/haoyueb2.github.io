@@ -1,0 +1,843 @@
+{
+  "version": 1,
+  "catalogs": [
+    {
+      "id": "tmdb.discover.series.blog_zh_recent",
+      "type": "series",
+      "name": "华语 · 近30天在播热门",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (tv)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "tv",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "without_genres": "16,10764,10767",
+            "with_origin_country": "CN|HK|TW",
+            "with_status": "0|3|4|5",
+            "air_date.gte": "__tmdb_date__:last_month:from",
+            "air_date.lte": "__tmdb_date__:last_month:to"
+          },
+          "formState": {
+            "catalogName": "华语 · 近30天在播热门",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "series",
+            "includeGenres": [],
+            "excludeGenres": [
+              {
+                "id": 16,
+                "label": "动画"
+              },
+              {
+                "id": 10764,
+                "label": "真人秀"
+              },
+              {
+                "id": 10767,
+                "label": "脱口秀"
+              }
+            ],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "CN|HK|TW",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": true,
+            "tmdbTvStatuses": [
+              "0",
+              "3",
+              "4",
+              "5"
+            ],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "",
+            "watchProviders": [],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "2026-09-21",
+            "airDateTo": "2026-10-21",
+            "airDatePreset": "last_month",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.series.blog_jk_year",
+      "type": "series",
+      "name": "日韩 · 近一年热门剧集",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (tv)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "tv",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "without_genres": "16,10764,10767,99",
+            "with_origin_country": "JP|KR",
+            "with_status": "0|3|4|5",
+            "air_date.gte": "__tmdb_date__:last_year:from",
+            "air_date.lte": "__tmdb_date__:last_year:to",
+            "with_type": "2|4"
+          },
+          "formState": {
+            "catalogName": "日韩 · 近一年热门剧集",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "series",
+            "includeGenres": [],
+            "excludeGenres": [
+              {
+                "id": 16,
+                "label": "动画"
+              },
+              {
+                "id": 10764,
+                "label": "真人秀"
+              },
+              {
+                "id": 10767,
+                "label": "脱口秀"
+              },
+              {
+                "id": 99,
+                "label": "纪录"
+              }
+            ],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "JP|KR",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": true,
+            "tmdbTvStatuses": [
+              "0",
+              "3",
+              "4",
+              "5"
+            ],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [
+              "2",
+              "4"
+            ],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "",
+            "watchProviders": [],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "2025-10-21",
+            "airDateTo": "2026-10-21",
+            "airDatePreset": "last_year",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.series.blog_us_nfx",
+      "type": "series",
+      "name": "Netflix · 剧集",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (tv)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "tv",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "8",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "Netflix · 剧集",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "series",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 8,
+                "label": "Netflix"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.series.blog_us_hbm",
+      "type": "series",
+      "name": "HBO Max · 剧集",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (tv)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "tv",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "1899",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "HBO Max · 剧集",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "series",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 1899,
+                "label": "HBO Max"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.series.blog_us_amp",
+      "type": "series",
+      "name": "Prime Video · 剧集",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (tv)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "tv",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "9",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "Prime Video · 剧集",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "series",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 9,
+                "label": "Prime Video"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.series.blog_us_atp",
+      "type": "series",
+      "name": "Apple TV+ · 剧集",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (tv)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "tv",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "350",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "Apple TV+ · 剧集",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "series",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 350,
+                "label": "Apple TV+"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.series.blog_us_hlu",
+      "type": "series",
+      "name": "Hulu · 剧集",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (tv)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "tv",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "15",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "Hulu · 剧集",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "series",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 15,
+                "label": "Hulu"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.movie.blog_us_nfx",
+      "type": "movie",
+      "name": "Netflix · 电影",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (movie)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "movie",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "8",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "Netflix · 电影",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "movie",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 8,
+                "label": "Netflix"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.movie.blog_us_hbm",
+      "type": "movie",
+      "name": "HBO Max · 电影",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (movie)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "movie",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "1899",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "HBO Max · 电影",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "movie",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 1899,
+                "label": "HBO Max"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    },
+    {
+      "id": "tmdb.discover.movie.blog_us_amp",
+      "type": "movie",
+      "name": "Prime Video · 电影",
+      "enabled": true,
+      "showInHome": true,
+      "source": "tmdb",
+      "metadata": {
+        "description": "TMDB Discover (movie)",
+        "discover": {
+          "version": 2,
+          "source": "tmdb",
+          "mediaType": "movie",
+          "params": {
+            "sort_by": "popularity.desc",
+            "include_adult": false,
+            "watch_region": "US",
+            "with_watch_providers": "9",
+            "with_watch_monetization_types": "flatrate"
+          },
+          "formState": {
+            "catalogName": "Prime Video · 电影",
+            "discoverSource": "tmdb",
+            "sortBy": "popularity.desc",
+            "cacheTTL": null,
+            "catalogType": "movie",
+            "includeGenres": [],
+            "excludeGenres": [],
+            "genreJoinMode": "or",
+            "originalLanguage": "",
+            "originCountry": "",
+            "certificationCountry": "",
+            "certificationValue": "",
+            "certificationMode": "exact",
+            "includeAdult": false,
+            "releasedOnly": false,
+            "tmdbTvStatuses": [],
+            "tmdbMovieReleaseTypes": [],
+            "tmdbTvTypes": [],
+            "selectedPeople": [],
+            "peopleJoinMode": "or",
+            "withCompanies": [],
+            "withoutCompanies": [],
+            "companyJoinMode": "or",
+            "withNetworks": [],
+            "withKeywords": [],
+            "withoutKeywords": [],
+            "keywordJoinMode": "or",
+            "watchRegion": "US",
+            "watchProviders": [
+              {
+                "id": 9,
+                "label": "Prime Video"
+              }
+            ],
+            "withoutWatchProviders": [],
+            "providerJoinMode": "or",
+            "voteAverageRange": [
+              0,
+              10
+            ],
+            "voteCountMin": 0,
+            "runtimeRange": [
+              0,
+              400
+            ],
+            "primaryReleaseFrom": "",
+            "primaryReleaseTo": "",
+            "movieDatePreset": "clear",
+            "firstAirFrom": "",
+            "firstAirTo": "",
+            "seriesDatePreset": "clear",
+            "airDateFrom": "",
+            "airDateTo": "",
+            "airDatePreset": "clear",
+            "releaseRegion": ""
+          }
+        }
+      }
+    }
+  ]
+}
