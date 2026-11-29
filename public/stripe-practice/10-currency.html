@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Currency Conversion · 路径与最优金额 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 10</p><h1>Currency Conversion · 路径与最优金额</h1><p class="muted">题库包整理稿；环与套利语义未定 · 材料 §2B.6</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<div class="panel"><h2>题目与分问</h2>
+<p>输入 rate 字符串，例如 <code>AUD:USD:0.7,AUD:JPY:100,USD:CAD:1.2</code>。返回 <code>OptionalDouble</code>。</p>
+<ul>
+<li>P1 <code>convert(rates,from,to,amount,1)</code> 仅直连。</li>
+<li>P2 part=2：有直连优先直连；否则最多一个中间币种，多个候选取金额最大。</li>
+<li>P3/P4 part=3或4：允许任意跳数，取最终金额最大路径，不能因为存在直连就提前返回。</li>
+</ul>
+<h2>本地约定</h2>
+<p>为消除原稿未定义的套利问题，本练习<strong>仅提供有向无环图 DAG</strong>，不自动补反向汇率。正汇率、无重复边；amount≥0；相同币种返回原金额，即使未出现在图中。不可达返回 OptionalDouble.empty()。P4 是重复独立查询，接口同P3，没有凭空增加缓存要求。数值使用 double，绝对误差≤1e-9。DAG 为有意缩小的练习范围，不代表完整含环原题。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 10 --part 1
+python3 run.py 10</code></pre><p><a href="src/p10_currency/Solution.java">打开 Solution.java 文件</a> · <a href="src/p10_currency/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Currency Conversion · 路径与最优金额 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="09-roles.html">上一题</a> · <a href="11-fraud.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 10, "pkg": "p10_currency", "slug": "currency", "title": "Currency Conversion · 路径与最优金额", "source": "题库包整理稿；环与套利语义未定", "contract": "## 题目与分问\n\n输入 rate 字符串，例如 `AUD:USD:0.7,AUD:JPY:100,USD:CAD:1.2`。返回 `OptionalDouble`。\n\n- P1 `convert(rates,from,to,amount,1)` 仅直连。\n- P2 part=2：有直连优先直连；否则最多一个中间币种，多个候选取金额最大。\n- P3/P4 part=3或4：允许任意跳数，取最终金额最大路径，不能因为存在直连就提前返回。\n\n## 本地约定\n\n为消除原稿未定义的套利问题，本练习**仅提供有向无环图 DAG**，不自动补反向汇率。正汇率、无重复边；amount≥0；相同币种返回原金额，即使未出现在图中。不可达返回 OptionalDouble.empty()。P4 是重复独立查询，接口同P3，没有凭空增加缓存要求。数值使用 double，绝对误差≤1e-9。DAG 为有意缩小的练习范围，不代表完整含环原题。", "steps": [["按有向边理解输入", "AUD → USD ×0.7 → CAD ×1.2\nAUD → JPY ×100 → CAD ×0.011", "不自动创建反向边，图的方向决定可达性。"], ["沿第一条路径传播金额", "10 AUD → 7 USD → 8.4 CAD", "沿路相乘，不是加汇率。"], ["第二条路径可能更优", "10 AUD → 1000 JPY → 11 CAD", "P3比较所有允许路径，选11；P2有直连时按约定优先直连。"], ["区分范围与现场追问", "本地：DAG ✓\n含盈利环：原稿未定义是否可重复兑换", "允许重复走盈利环可能没有有限最优值。不要在未澄清时直接把DAG实现声称为通用解。"]], "refs": "§2B.6", "tests": 8}</script></main></body></html>

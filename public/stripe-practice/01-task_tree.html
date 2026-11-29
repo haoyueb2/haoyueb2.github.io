@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Task Tree · CSV 与层级打印 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 01</p><h1>Task Tree · CSV 与层级打印</h1><p class="muted">论坛三篇面经；精确排版为本地约定 · 材料 §2.1</p></header><p class="notice"><strong>首要主练</strong> · 三篇独立电面报告反复出现。练熟 CSV、输入顺序、最后一个孩子的前缀和任意深度。</p>
+<div class="panel"><h2>题目与分问</h2>
+<p>输入是无 header 的 CSV 字符串：</p>
+<pre><code>
+01/01/2025,task,T1,cook dinner
+
+01/01/2025,subtask,T1,T2,buy groceries
+
+</code></pre>
+<ul>
+<li>P1 <code>render(csv, 1)</code>：只输出 task 行，每行 <code>id name</code>，忽略 subtask。</li>
+<li>P2 <code>render(csv, 2)</code>：支持一层 subtask，每个子节点前两个空格。</li>
+<li>P3 <code>render(csv, 3)</code>：一层子节点改为 <code>├─ </code> / <code>└─ </code> 前缀。</li>
+<li>P4 <code>render(csv, 4)</code>：支持任意深度。祖先还有后续兄弟时延续 <code>│  </code>，否则使用三个空格。根没有分支前缀。</li>
+</ul>
+<h2>本地约定</h2>
+<p>根顺序按 task 出现顺序，兄弟按各自 subtask 出现顺序，绝不按 timestamp 排序。父节点可以晚于孩子出现。ID 唯一，父存在，无环，P2/P3 输入最多一层。空输入返回空列表。每行 4 或 5 个字段；支持 CSV 引号、字段内逗号和 <code>&quot;&quot;</code> 转义，不支持字段内换行；支持 CRLF。字段保留原样，不 trim。返回 List&lt;String&gt;，没有末尾换行。</p>
+<p>例如 P4：</p>
+<pre><code>
+T1 cook dinner
+
+├─ T2 buy groceries
+
+│  └─ T4 vegetables
+
+└─ T3 set table
+
+</code></pre>
+<p>分问拆法是练习用，论坛没有一致的标准分问表。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 01 --part 1
+python3 run.py 01</code></pre><p><a href="src/p01_task_tree/Solution.java">打开 Solution.java 文件</a> · <a href="src/p01_task_tree/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Task Tree · CSV 与层级打印 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="02-invoice.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 1, "pkg": "p01_task_tree", "slug": "task_tree", "title": "Task Tree · CSV 与层级打印", "source": "论坛三篇面经；精确排版为本地约定", "contract": "## 题目与分问\n\n输入是无 header 的 CSV 字符串：\n\n```text\n01/01/2025,task,T1,cook dinner\n01/01/2025,subtask,T1,T2,buy groceries\n```\n\n- P1 `render(csv, 1)`：只输出 task 行，每行 `id name`，忽略 subtask。\n- P2 `render(csv, 2)`：支持一层 subtask，每个子节点前两个空格。\n- P3 `render(csv, 3)`：一层子节点改为 `├─ ` / `└─ ` 前缀。\n- P4 `render(csv, 4)`：支持任意深度。祖先还有后续兄弟时延续 `│  `，否则使用三个空格。根没有分支前缀。\n\n## 本地约定\n\n根顺序按 task 出现顺序，兄弟按各自 subtask 出现顺序，绝不按 timestamp 排序。父节点可以晚于孩子出现。ID 唯一，父存在，无环，P2/P3 输入最多一层。空输入返回空列表。每行 4 或 5 个字段；支持 CSV 引号、字段内逗号和 `\"\"` 转义，不支持字段内换行；支持 CRLF。字段保留原样，不 trim。返回 List\u003cString>，没有末尾换行。\n\n例如 P4：\n\n```text\nT1 cook dinner\n├─ T2 buy groceries\n│  └─ T4 vegetables\n└─ T3 set table\n```\n\n分问拆法是练习用，论坛没有一致的标准分问表。", "steps": [["读入行，而不是按时间排序", "输入顺序：T1 → T2 → T3 → T4", "task 是根；subtask 额外带 parentId。先确认两种行的字段数。"], ["把父子关系连起来", "T1 cook dinner\n├─ T2 buy groceries\n│  └─ T4 vegetables\n└─ T3 set table", "T4 的父亲是 T2，不是上一行节点。孩子先到也不能丢。"], ["看当前节点是不是最后一个孩子", "T2 → ├─\nT3 → └─\nT4 → └─", "last 是相对同一父亲的兄弟列表而言，不是整个输入的最后一行。"], ["把祖先的状态带到下一层", "T1\n├─ T2\n│  └─ T4\n└─ T3", "T2 后面还有 T3，所以 T4 前面要继续画 │。每层保存“祖先还有兄弟吗”。"]], "refs": "§2.1", "tests": 8}</script></main></body></html>

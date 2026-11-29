@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KYC · CSV verification · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 03</p><h1>KYC · CSV verification</h1><p class="muted">题库包整理稿，论坛只确认 CSV 输入 · 材料 §2.3</p></header><p class="notice"><strong>第二梯队</strong> · 论坛有 Team Screen 报告及同题评论，但完整规则来自二手题库包。重点是 CSV 解析和边界，不要死记本地约定。</p>
+<div class="panel"><h2>题目与分问</h2>
+<p>输入带 header 的六列 CSV：<code>col1,col2,col3,col4,col5,col6</code>。按输入顺序返回 <code>Result(name, reasons)</code>；name 是 col2，reasons 为空表示 VERIFIED。</p>
+<ul>
+<li>P1 检查每列非空、col5 长度在 [5,31]。</li>
+<li>P2 保留 P1，加入 col2 禁词与词集合重叠规则。</li>
+</ul>
+<p>禁词：COMPANY、FIRM、CORPORATION、LIMITED、LTD，不区分大小写。col2、col4、col5 去标点、忽略大小写、删除 LLC/INC、去重后形成词集合；col2 非空，且与 col4 <strong>或</strong> col5 任一个集合的重叠比例至少 50%。</p>
+<h2>本地约定</h2>
+<p>分问拆分为练习自定。CSV 支持双引号、逗号、<code>&quot;&quot;</code>、CRLF、末尾空列，不支持引号内换行。解析后 trim，空白算空；col5 长度用 trim 后 Java String.length()。禁词采用完整词匹配（不是子串），单词为 <code>[a-z0-9]+</code>，标点作为分隔；不合并 col4/col5。</p>
+<p>失败 reasons 按顺序收集：<code>EMPTY_col1</code> … <code>EMPTY_col6</code>、<code>COL5_LENGTH</code>、<code>BANNED_WORD</code>、<code>NO_VALID_WORDS</code> 或 <code>INSUFFICIENT_OVERLAP</code>；col2 词集合为空时只报 NO_VALID_WORDS，不再报重叠不足。可同时有多项失败。空数据或仅 header 返回空列表。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 03 --part 1
+python3 run.py 03</code></pre><p><a href="src/p03_kyc/Solution.java">打开 Solution.java 文件</a> · <a href="src/p03_kyc/TestMain.java">查看 10 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="KYC · CSV verification 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="02-invoice.html">上一题</a> · <a href="04-portfolio.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 3, "pkg": "p03_kyc", "slug": "kyc", "title": "KYC · CSV verification", "source": "题库包整理稿，论坛只确认 CSV 输入", "contract": "## 题目与分问\n\n输入带 header 的六列 CSV：`col1,col2,col3,col4,col5,col6`。按输入顺序返回 `Result(name, reasons)`；name 是 col2，reasons 为空表示 VERIFIED。\n\n- P1 检查每列非空、col5 长度在 [5,31]。\n- P2 保留 P1，加入 col2 禁词与词集合重叠规则。\n\n禁词：COMPANY、FIRM、CORPORATION、LIMITED、LTD，不区分大小写。col2、col4、col5 去标点、忽略大小写、删除 LLC/INC、去重后形成词集合；col2 非空，且与 col4 **或** col5 任一个集合的重叠比例至少 50%。\n\n## 本地约定\n\n分问拆分为练习自定。CSV 支持双引号、逗号、`\"\"`、CRLF、末尾空列，不支持引号内换行。解析后 trim，空白算空；col5 长度用 trim 后 Java String.length()。禁词采用完整词匹配（不是子串），单词为 `[a-z0-9]+`，标点作为分隔；不合并 col4/col5。\n\n失败 reasons 按顺序收集：`EMPTY_col1` … `EMPTY_col6`、`COL5_LENGTH`、`BANNED_WORD`、`NO_VALID_WORDS` 或 `INSUFFICIENT_OVERLAP`；col2 词集合为空时只报 NO_VALID_WORDS，不再报重叠不足。可同时有多项失败。空数据或仅 header 返回空列表。", "steps": [["CSV 一行不等于 split 逗号", "a,\"Blue, MOON LLC\",c,blue moon,moon site,f", "引号内的逗号属于 col2，不能把这一行拆成七列。"], ["先检查结构性规则", "col5: moon site → 长度9 ✓\n六列均非空 ✓", "trim、空列、长度边界单独检查，输出原因固定顺序。"], ["把名字变成集合", "col2 → {blue, moon}\ncol4 → {blue, moon}\ncol5 → {moon, site}", "LLC/INC 被排除；重复词不能重复增加分母。"], ["独立比较两个重叠比例", "col2∩col4: 2/2 = 100% ✓\ncol2∩col5: 1/2 = 50% ✓\nVERIFIED", "至少一列达到 50% 即可，不能把两列词先合并。"]], "refs": "§2.3", "tests": 10}</script></main></body></html>

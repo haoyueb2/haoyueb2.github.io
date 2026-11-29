@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KAC Ring · 环上访问次数 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 12</p><h1>KAC Ring · 环上访问次数</h1><p class="muted">题库包整理稿；第二个样例算术不一致 · 材料 §2B.2</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<div class="panel"><h2>题目与分问</h2>
+<p><code>visits(n, m, k)</code> 返回 long[n]，统计时刻 t=0..m-1 的访问次数，位置为 <code>(t*k)%n</code>。</p>
+<ul>
+<li>P1 k=1。</li>
+<li>P2 任意 k，必须处理 m≤10^12，不能逐步模拟 m 次。</li>
+</ul>
+<h2>本地约定与纠错</h2>
+<p>n在[1,100000]，m在[0,10^12]，k在[1,n]。m 是观察次数，包含起点而不是移动次数；sum(result)=m。原稿第二例 n5,m6,k2 写成 [2,0,2,0,2]，与其轨迹矛盾，本地正确结果为 [2,1,1,1,1]，对应0→2→4→1→3→0。原稿第一例 m7,k1 的 [2,2,1,1,1] 与此定义一致。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 12 --part 1
+python3 run.py 12</code></pre><p><a href="src/p12_ring/Solution.java">打开 Solution.java 文件</a> · <a href="src/p12_ring/TestMain.java">查看 7 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="KAC Ring · 环上访问次数 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="11-fraud.html">上一题</a> · <a href="13-bike_paths.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 12, "pkg": "p12_ring", "slug": "ring", "title": "KAC Ring · 环上访问次数", "source": "题库包整理稿；第二个样例算术不一致", "contract": "## 题目与分问\n\n`visits(n, m, k)` 返回 long[n]，统计时刻 t=0..m-1 的访问次数，位置为 `(t*k)%n`。\n\n- P1 k=1。\n- P2 任意 k，必须处理 m≤10^12，不能逐步模拟 m 次。\n\n## 本地约定与纠错\n\nn在[1,100000]，m在[0,10^12]，k在[1,n]。m 是观察次数，包含起点而不是移动次数；sum(result)=m。原稿第二例 n5,m6,k2 写成 [2,0,2,0,2]，与其轨迹矛盾，本地正确结果为 [2,1,1,1,1]，对应0→2→4→1→3→0。原稿第一例 m7,k1 的 [2,2,1,1,1] 与此定义一致。", "steps": [["先固定m的含义", "n=6, m=8, k=2\n观察t=0..7，共8次", "包含初始位置0；如果把m当移动次数会多算一次。"], ["顺着轨迹走一圈", "0 → 2 → 4 → 0\n一个周期3次", "不能访问1、3、5，因为步长与n不互质。"], ["整圈均匀分配", "8=2×3+2\n0:2, 2:2, 4:2", "每个可达位置先得到完整周期数。"], ["按顺序发余数", "余下2次 → 0,2\n[3,0,3,0,2,0]", "大m只需要算整圈和不足一圈的余数，结果和为8。"]], "refs": "§2B.2", "tests": 7}</script></main></body></html>

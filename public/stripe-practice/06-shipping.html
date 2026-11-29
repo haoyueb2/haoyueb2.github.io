@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shipping Cost · 分段计价 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 06</p><h1>Shipping Cost · 分段计价</h1><p class="muted">题库包整理稿 · 材料 §2B.1</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<div class="panel"><h2>题目与分问</h2>
+<p>实现 <code>calculate(order, rules, country)</code> 返回订单总运费。rules 类型为 country → product → List&lt;Tier&gt;。Tier(from,to,cost,fixed) 表示按<strong>商品件数的序号区间</strong>定价，闭区间，1起始；Long.MAX_VALUE 表示无上限。</p>
+<ul>
+<li>P1 单一按件费率；例 US mouse 550，laptop 1000，20与5件总16000。</li>
+<li>P2 分段按件费率；laptop 第1–2件1000，第3件起900，5件4700。</li>
+<li>P3 同时支持固定段费；前1–2件 fixed1000，只要该段有件数就收一次，第3件起每件900，5件3700。</li>
+</ul>
+<h2>本地约定</h2>
+<p>把原稿的 min=0 统一成1起始件号，避免零件也收费。零件数费用0；空订单0。数量非负、段有序连续且覆盖所有正件号；金额 long 安全范围。缺少国家或商品规则（包括该商品数量为0）抛 IllegalArgumentException。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 06 --part 1
+python3 run.py 06</code></pre><p><a href="src/p06_shipping/Solution.java">打开 Solution.java 文件</a> · <a href="src/p06_shipping/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Shipping Cost · 分段计价 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="05-rebalance.html">上一题</a> · <a href="07-aid.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 6, "pkg": "p06_shipping", "slug": "shipping", "title": "Shipping Cost · 分段计价", "source": "题库包整理稿", "contract": "## 题目与分问\n\n实现 `calculate(order, rules, country)` 返回订单总运费。rules 类型为 country → product → List\u003cTier>。Tier(from,to,cost,fixed) 表示按**商品件数的序号区间**定价，闭区间，1起始；Long.MAX_VALUE 表示无上限。\n\n- P1 单一按件费率；例 US mouse 550，laptop 1000，20与5件总16000。\n- P2 分段按件费率；laptop 第1–2件1000，第3件起900，5件4700。\n- P3 同时支持固定段费；前1–2件 fixed1000，只要该段有件数就收一次，第3件起每件900，5件3700。\n\n## 本地约定\n\n把原稿的 min=0 统一成1起始件号，避免零件也收费。零件数费用0；空订单0。数量非负、段有序连续且覆盖所有正件号；金额 long 安全范围。缺少国家或商品规则（包括该商品数量为0）抛 IllegalArgumentException。", "steps": [["区间表示第几件商品", "laptop quantity=5\n第1–2件 | 第3–5件", "不是用总数量去命中唯一一个价格档；前面各档仍要结算。"], ["增量段按实际件数", "前2件：2×1000=2000\n后3件：3×900=2700\n总额4700", "段内件数 = 区间与1..quantity交集的长度。"], ["固定段只收一次", "前2件：fixed1000\n后3件：3×900=2700\n总额3700", "fixed 是整段费用，不是把该段每件价格改成1000。"], ["检查零与边界", "q=0 → 0\nq=1 → 1000\nq=2 → 1000\nq=3 → 1900", "固定费只在交集非空时收。"]], "refs": "§2B.1", "tests": 8}</script></main></body></html>

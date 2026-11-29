@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fraud Detection · 计数、比例与争议 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 11</p><h1>Fraud Detection · 计数、比例与争议</h1><p class="muted">题库包整理稿；争议行为需澄清 · 材料 §2B.7</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<div class="panel"><h2>题目与分问</h2>
+<p>实现 <code>detect(fraudulentCodes, thresholds, merchantMcc, minTransactions, events, part)</code> 返回字典序、逗号连接的风险账户ID。保留事件 CSV 解析练习；其他章节因原稿未定义区块分隔符，直接提供类型化参数。</p>
+<p>事件：<code>CHARGE,id,account,amount,code</code> 或 <code>DISPUTE,id</code>。</p>
+<ul>
+<li>P1 thresholds 为整数计数（通过 Double 传入），风险笔数≥门槛 且总笔数≥minTransactions。</li>
+<li>P2 thresholds 为[0,1]比例，风险笔数/总笔数≥门槛。</li>
+<li>P3 保留比例规则，DISPUTE 将指定 charge 变成非风险；可能撤销商户风险标记。</li>
+</ul>
+<h2>本地约定</h2>
+<p>争议不减少总笔数；重复争议幂等，只引用已有 charge；charge ID唯一。非 fraudulentCodes 的 code 均视为非风险。只评估至少有一笔交易的商户，minTransactions 是每个商户的总笔数。门槛齐全，事件合法，不按 Double 外观猜计数/比例，由 part 明确指定。输入不会溢出 int；金额不参与风险计算。返回最终状态，而不是曾经被标记的全部用户。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 11 --part 1
+python3 run.py 11</code></pre><p><a href="src/p11_fraud/Solution.java">打开 Solution.java 文件</a> · <a href="src/p11_fraud/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Fraud Detection · 计数、比例与争议 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="10-currency.html">上一题</a> · <a href="12-ring.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 11, "pkg": "p11_fraud", "slug": "fraud", "title": "Fraud Detection · 计数、比例与争议", "source": "题库包整理稿；争议行为需澄清", "contract": "## 题目与分问\n\n实现 `detect(fraudulentCodes, thresholds, merchantMcc, minTransactions, events, part)` 返回字典序、逗号连接的风险账户ID。保留事件 CSV 解析练习；其他章节因原稿未定义区块分隔符，直接提供类型化参数。\n\n事件：`CHARGE,id,account,amount,code` 或 `DISPUTE,id`。\n\n- P1 thresholds 为整数计数（通过 Double 传入），风险笔数≥门槛 且总笔数≥minTransactions。\n- P2 thresholds 为[0,1]比例，风险笔数/总笔数≥门槛。\n- P3 保留比例规则，DISPUTE 将指定 charge 变成非风险；可能撤销商户风险标记。\n\n## 本地约定\n\n争议不减少总笔数；重复争议幂等，只引用已有 charge；charge ID唯一。非 fraudulentCodes 的 code 均视为非风险。只评估至少有一笔交易的商户，minTransactions 是每个商户的总笔数。门槛齐全，事件合法，不按 Double 外观猜计数/比例，由 part 明确指定。输入不会溢出 int；金额不参与风险计算。返回最终状态，而不是曾经被标记的全部用户。", "steps": [["每笔charge增加总数", "CHARGE 1 bad → fraud1 / total1\nCHARGE 2 bad → fraud2 / total2\nCHARGE 3 bad → fraud3 / total3", "金额不是分母，交易笔数才是。"], ["达到门槛才标记", "MCC threshold=0.8\nminTransactions=2\n3/3=1.0 → 风险", "总笔数门槛和风险比例门槛需同时满足。"], ["争议只改变风险计数", "DISPUTE 2\nfraud 3 → 2\ntotal 3 → 3", "本地约定保留分母，重复争议不能再次扣减。"], ["重新判断最终状态", "2/3≈0.667 \u003c0.8\n最终不是风险账户", "不能用只增不减的风险账户集合，争议可能使其退出。"]], "refs": "§2B.7", "tests": 8}</script></main></body></html>

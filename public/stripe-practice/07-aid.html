@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ApplicationID · 解析与匹配 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 07</p><h1>ApplicationID · 解析与匹配</h1><p class="muted">题库包整理稿 · 材料 §2B.3</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<div class="panel"><h2>题目与分问</h2>
+<ul>
+<li>P1 <code>parse(encoded)</code>：每段由两位十进制长度+该长度的字符串组成，最后一个单独的 <code>0</code> 是终止符，返回按卡片顺序排列的 AID。</li>
+<li>P2 <code>select(encoded, terminal, false)</code>：返回卡片中终端精确支持的 AID，按卡片顺序输出并去重。</li>
+<li>P3 <code>select(encoded, terminal, true)</code>：卡片中长度恰好10的字符串视为 RID，展开终端所有以它开头的 AID；完整 AID 仍精确匹配。按卡片顺序，RID 内按 terminal 列表顺序，稳定去重。</li>
+</ul>
+<h2>本地约定与原稿纠错</h2>
+<p>示例 <code>D27600002545500100</code> 为18字符，<code>A000000003101001</code> 为16字符，长度头分别为18与16。空列表编码是 <code>0</code>；长度01..99，00不合法；空串、缺终止符、截断、非法长度和终止符后多余内容抛 IllegalArgumentException。比较区分大小写，字符有效性不额外限制。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 07 --part 1
+python3 run.py 07</code></pre><p><a href="src/p07_aid/Solution.java">打开 Solution.java 文件</a> · <a href="src/p07_aid/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="ApplicationID · 解析与匹配 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="06-shipping.html">上一题</a> · <a href="08-authorization.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 7, "pkg": "p07_aid", "slug": "aid", "title": "ApplicationID · 解析与匹配", "source": "题库包整理稿", "contract": "## 题目与分问\n\n- P1 `parse(encoded)`：每段由两位十进制长度+该长度的字符串组成，最后一个单独的 `0` 是终止符，返回按卡片顺序排列的 AID。\n- P2 `select(encoded, terminal, false)`：返回卡片中终端精确支持的 AID，按卡片顺序输出并去重。\n- P3 `select(encoded, terminal, true)`：卡片中长度恰好10的字符串视为 RID，展开终端所有以它开头的 AID；完整 AID 仍精确匹配。按卡片顺序，RID 内按 terminal 列表顺序，稳定去重。\n\n## 本地约定\n\n示例 `D27600002545500100` 为18字符，`A000000003101001` 为16字符，长度头分别为18与16。空列表编码是 `0`；长度01..99，00不合法；空串、缺终止符、截断、非法长度和终止符后多余内容抛 IllegalArgumentException。比较区分大小写，字符有效性不额外限制。", "steps": [["游标停在长度头", "03ABC02DE0\n^^", "先取两位长度03，而不是扫描到下一个数字。AID 自身可能全是数字。"], ["消费恰好三个字符", "03[ABC]02DE0\n输出 ABC", "游标跳过长度头和内容，落到02。"], ["继续读取，最后识别单独0", "03ABC02[DE]0\n输出 [ABC, DE]", "只有游标处剩最后一个0时才是终止符；内容内的0不是终止符。"], ["RID 扩展后稳定去重", "card: explicit A → RID\nterminal: A, B\n结果: A, B", "显式A已经出现，RID再展开A时跳过，B接在后面。"]], "refs": "§2B.3", "tests": 8}</script></main></body></html>

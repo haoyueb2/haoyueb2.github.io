@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Payment &amp; Invoice Reconciliation · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 02</p><h1>Payment &amp; Invoice Reconciliation</h1><p class="muted">题库包整理稿；不是官方逐字题 · 材料 §2.2</p></header><p class="notice"><strong>主练</strong> · Technical Screening 有明确三问报告。重点是每加一问仍保留旧行为：ID → 精确金额 → 容差。</p>
+<div class="panel"><h2>题目与分问</h2>
+<p><code>Invoice(id, amount, date)</code> 与 <code>Payment(id, amount, payingFor)</code>，date 为 ISO 日期字符串。调用 <code>reconcile(invoices, payment, forgiveness, part)</code> 返回句子：</p>
+<pre><code>
+p paid 300 amount for invoice inv on date 2022-01-01
+
+p has no matching invoice
+
+</code></pre>
+<ul>
+<li>P1 按非 null 的 payingFor 指定 ID 找发票，不要求金额相等。</li>
+<li>P2 保留 P1；payingFor 为 null 时按金额精确匹配，多条取最早日期。</li>
+<li>P3 保留前两问；没有精确金额时允许绝对差 ≤ forgiveness，多候选仍取最早日期，追加 <code> (forgiven 5)</code>。</li>
+</ul>
+<h2>本地约定</h2>
+<p>金额使用整数最小货币单位（输出也直接输出该整数）；f ≥ 0；发票 ID 唯一；同日期平局按输入顺序。未知显式 ID 返回 no matching，不回退到金额匹配（原材料未定义，练习补全）。精确匹配不追加 forgiven。输入不消耗发票，多次调用相互独立。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 02 --part 1
+python3 run.py 02</code></pre><p><a href="src/p02_invoice/Solution.java">打开 Solution.java 文件</a> · <a href="src/p02_invoice/TestMain.java">查看 9 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Payment &amp; Invoice Reconciliation 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="01-task_tree.html">上一题</a> · <a href="03-kyc.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 2, "pkg": "p02_invoice", "slug": "invoice", "title": "Payment & Invoice Reconciliation", "source": "题库包整理稿；不是官方逐字题", "contract": "## 题目与分问\n\n`Invoice(id, amount, date)` 与 `Payment(id, amount, payingFor)`，date 为 ISO 日期字符串。调用 `reconcile(invoices, payment, forgiveness, part)` 返回句子：\n\n```text\np paid 300 amount for invoice inv on date 2022-01-01\np has no matching invoice\n```\n\n- P1 按非 null 的 payingFor 指定 ID 找发票，不要求金额相等。\n- P2 保留 P1；payingFor 为 null 时按金额精确匹配，多条取最早日期。\n- P3 保留前两问；没有精确金额时允许绝对差 ≤ forgiveness，多候选仍取最早日期，追加 ` (forgiven 5)`。\n\n## 本地约定\n\n金额使用整数最小货币单位（输出也直接输出该整数）；f ≥ 0；发票 ID 唯一；同日期平局按输入顺序。未知显式 ID 返回 no matching，不回退到金额匹配（原材料未定义，练习补全）。精确匹配不追加 forgiven。输入不消耗发票，多次调用相互独立。", "steps": [["先看是否指定发票", "payment: p, amount=300, payingFor=null", "有显式 ID 就走 ID 分支；未知 ID 的行为要先问。"], ["第一轮只看精确金额", "b: 299 / Jan 01\na: 300 / Jan 03 → 精确候选", "即便 b 日期更早，也不能跳过精确金额候选 a。"], ["只有精确候选为空才放宽", "payment=300, f=5\n299 → 差1 ✓\n305 → 差5 ✓\n306 → 差6 ×", "边界是 ≤，而且允许少付和多付。"], ["容差内仍按日期选择", "old: 305 / Jan 01 → 选中\nnear: 299 / Jan 03", "不是挑差额最小。输出支付金额 300，并注明 forgiven 5。"]], "refs": "§2.2", "tests": 9}</script></main></body></html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Authorization · 动态风控报告 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 08</p><h1>Authorization · 动态风控报告</h1><p class="muted">题库包整理稿，只覆盖已知两问 · 材料 §2B.4</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<div class="panel"><h2>题目与分问</h2>
+<ul>
+<li>P1 <code>report(requests, &quot;&quot;)</code>：CSV 每行 <code>timestamp,id,amount,card_number,merchant</code>，全部 APPROVE，按 timestamp 升序输出 <code>timestamp id amount APPROVE</code>。</li>
+<li>P2 <code>report(requests, rules)</code>：规则 CSV 每行 <code>time,field,value</code>，从 time 起永久生效，匹配字段相等则 REJECT。</li>
+</ul>
+<h2>本地约定</h2>
+<p>请求与规则都可无序，时间相同规则先于请求生效，同时间请求保持输入顺序。支持字段 merchant、card_number、id、amount；比较原字符串，区分大小写，amount 输出保留原小数格式（5.60）。CSV 无 header、无引号、字段不含逗号，支持CRLF；输入合法。多个规则为 OR，空请求返回空列表；只报告最终每条请求结果，不回溯修改早于规则的请求。原稿未提供第三问，不推测。</p></div>
+<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
+python3 run.py 08 --part 1
+python3 run.py 08</code></pre><p><a href="src/p08_authorization/Solution.java">打开 Solution.java 文件</a> · <a href="src/p08_authorization/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
+<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+<div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
+<div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
+<h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Authorization · 动态风控报告 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
+</details><footer><a href="07-aid.html">上一题</a> · <a href="09-roles.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+<script id="lesson-data" type="application/json">{"n": 8, "pkg": "p08_authorization", "slug": "authorization", "title": "Authorization · 动态风控报告", "source": "题库包整理稿，只覆盖已知两问", "contract": "## 题目与分问\n\n- P1 `report(requests, \"\")`：CSV 每行 `timestamp,id,amount,card_number,merchant`，全部 APPROVE，按 timestamp 升序输出 `timestamp id amount APPROVE`。\n- P2 `report(requests, rules)`：规则 CSV 每行 `time,field,value`，从 time 起永久生效，匹配字段相等则 REJECT。\n\n## 本地约定\n\n请求与规则都可无序，时间相同规则先于请求生效，同时间请求保持输入顺序。支持字段 merchant、card_number、id、amount；比较原字符串，区分大小写，amount 输出保留原小数格式（5.60）。CSV 无 header、无引号、字段不含逗号，支持CRLF；输入合法。多个规则为 OR，空请求返回空列表；只报告最终每条请求结果，不回溯修改早于规则的请求。原稿未提供第三问，不推测。", "steps": [["把事件放到时间线上", "t1 merchant=bobs_burgers 规则\nt5 R1 bobs_burgers\nt10 R2 a_corp\nt20 card=222 规则", "请求和规则都可能无序，先对齐时间。"], ["t1 激活规则", "active: merchant=bobs_burgers", "规则生效后保留，不只作用于下一条请求。"], ["逐条判断请求", "t5 R1 → REJECT\nt10 R2 → APPROVE", "R2 到来时 t20 的卡号规则还没生效。"], ["t20 不改写过去", "t20 active: card=222\nR2 仍为 APPROVE", "同刻规则先处理；后来的规则不追溯。这两个边界要分开测。"]], "refs": "§2B.4", "tests": 8}</script></main></body></html>
