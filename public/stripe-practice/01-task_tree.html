@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Task Tree · CSV 与层级打印 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
-<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 01</p><h1>Task Tree · CSV 与层级打印</h1><p class="muted">论坛三篇面经；精确排版为本地约定 · 材料 §2.1</p></header><p class="notice"><strong>首要主练</strong> · 三篇独立电面报告反复出现。练熟 CSV、输入顺序、最后一个孩子的前缀和任意深度。</p>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Task Tree · CSV 与层级打印 · Stripe Practice</title><link rel="stylesheet" href="style.css?v=java-solutions-1"><script defer src="lesson.js"></script><script defer src="solutions.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 01</p><h1>Task Tree · CSV 与层级打印</h1><p class="muted">论坛三篇面经；精确排版为本地约定 · 材料 §2.1</p><nav class="lesson-sections" aria-label="本页内容"><a href="#walkthrough">看动画</a><a href="#reference-solution">看完整 Java 代码</a></nav></header><p class="notice"><strong>首要主练</strong> · 三篇独立电面报告反复出现。练熟 CSV、输入顺序、最后一个孩子的前缀和任意深度。</p>
 <div class="panel"><h2>题目与分问</h2>
 <p>输入是无 header 的 CSV 字符串：</p>
 <pre><code>
@@ -29,13 +29,103 @@ T1 cook dinner
 
 </code></pre>
 <p>分问拆法是练习用，论坛没有一致的标准分问表。</p></div>
-<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
-python3 run.py 01 --part 1
-python3 run.py 01</code></pre><p><a href="src/p01_task_tree/Solution.java">打开 Solution.java 文件</a> · <a href="src/p01_task_tree/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
-<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
-<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+
+<details id="walkthrough" open><summary>动画讲解</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。下方可直接对照完整 Java 实现。</p>
 <div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
 <div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
 <h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Task Tree · CSV 与层级打印 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
-</details><footer><a href="02-invoice.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+</details><section class="panel reference-solution" id="reference-solution" aria-labelledby="reference-heading">
+<div class="sticky-title"><h2 id="reference-heading">完整 Java 参考实现</h2><button type="button" id="copy-solution">复制完整代码</button></div>
+<p>下面是可直接放进本题 Solution.java 的完整实现，包含所需的 record、辅助类与方法，覆盖题面列出的全部 Part。</p>
+<div class="controls reference-steps" aria-label="分段读代码"><button type="button" class="reference-step" aria-pressed="false" data-start="21" data-end="41" data-note="computeIfAbsent 先创建占位节点，因此孩子先于父节点出现也不会丢失；roots 和 children 的列表顺序就是输入顺序。">建立父子关系</button><button type="button" class="reference-step" aria-pressed="false" data-start="42" data-end="62" data-note="每个栈帧带着祖先缩进和自己的连接符。倒序压栈维持输出顺序；祖先后面还有兄弟时延续 │。P2只使用两个空格，P3/P4使用分支符。">控制打印前缀</button><button type="button" class="reference-step" aria-pressed="false" data-start="63" data-end="86" data-note="逗号只有在引号外才是分隔符。遇到引号内的双引号对时追加一个引号；循环后始终加入最后字段。">解析 CSV</button></div><p class="notice" id="reference-note" aria-live="polite">点击上面的分段按钮，对照高亮代码阅读。</p>
+<pre class="solution-code" aria-label="完整 Java Solution"><code id="solution-code"><span class="code-line" data-line="1">package p01_task_tree;</span>
+<span class="code-line" data-line="2"></span>
+<span class="code-line" data-line="3">import java.util.*;</span>
+<span class="code-line" data-line="4"></span>
+<span class="code-line" data-line="5">public class Solution {</span>
+<span class="code-line" data-line="6">    private static class Task {</span>
+<span class="code-line" data-line="7">        final String id;</span>
+<span class="code-line" data-line="8">        String name;</span>
+<span class="code-line" data-line="9">        final List&lt;Task&gt; children = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="10"></span>
+<span class="code-line" data-line="11">        Task(String id) { this.id = id; }</span>
+<span class="code-line" data-line="12">    }</span>
+<span class="code-line" data-line="13"></span>
+<span class="code-line" data-line="14">    private record Frame(Task task, String prefix, String connector) {}</span>
+<span class="code-line" data-line="15"></span>
+<span class="code-line" data-line="16">    public List&lt;String&gt; render(String csv, int part) {</span>
+<span class="code-line" data-line="17">        Map&lt;String, Task&gt; tasks = new HashMap&lt;&gt;();</span>
+<span class="code-line" data-line="18">        List&lt;Task&gt; roots = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="19"></span>
+<span class="code-line" data-line="20">        // 先建立关系；占位节点让“孩子先出现”也能处理。</span>
+<span class="code-line" data-line="21">        for (String line : csv.split(&quot;\\R&quot;)) {</span>
+<span class="code-line" data-line="22">            if (line.isEmpty()) continue;</span>
+<span class="code-line" data-line="23">            List&lt;String&gt; fields = parseCsvRow(line);</span>
+<span class="code-line" data-line="24">            if (fields.get(1).equals(&quot;task&quot;)) {</span>
+<span class="code-line" data-line="25">                Task task = tasks.computeIfAbsent(fields.get(2), Task::new);</span>
+<span class="code-line" data-line="26">                task.name = fields.get(3);</span>
+<span class="code-line" data-line="27">                roots.add(task);</span>
+<span class="code-line" data-line="28">            } else if (part &gt;= 2) {</span>
+<span class="code-line" data-line="29">                Task parent = tasks.computeIfAbsent(fields.get(2), Task::new);</span>
+<span class="code-line" data-line="30">                Task child = tasks.computeIfAbsent(fields.get(3), Task::new);</span>
+<span class="code-line" data-line="31">                child.name = fields.get(4);</span>
+<span class="code-line" data-line="32">                parent.children.add(child);</span>
+<span class="code-line" data-line="33">            }</span>
+<span class="code-line" data-line="34">        }</span>
+<span class="code-line" data-line="35"></span>
+<span class="code-line" data-line="36">        List&lt;String&gt; output = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="37">        Deque&lt;Frame&gt; stack = new ArrayDeque&lt;&gt;();</span>
+<span class="code-line" data-line="38">        // 栈是后进先出，所以倒序压入，保持原输入顺序。</span>
+<span class="code-line" data-line="39">        for (int i = roots.size() - 1; i &gt;= 0; i--) {</span>
+<span class="code-line" data-line="40">            stack.push(new Frame(roots.get(i), &quot;&quot;, &quot;&quot;));</span>
+<span class="code-line" data-line="41">        }</span>
+<span class="code-line" data-line="42">        while (!stack.isEmpty()) {</span>
+<span class="code-line" data-line="43">            Frame frame = stack.pop();</span>
+<span class="code-line" data-line="44">            Task task = frame.task();</span>
+<span class="code-line" data-line="45">            output.add(frame.prefix() + frame.connector() + task.id + &quot; &quot; + task.name);</span>
+<span class="code-line" data-line="46"></span>
+<span class="code-line" data-line="47">            String childPrefix = frame.prefix();</span>
+<span class="code-line" data-line="48">            if (!frame.connector().isEmpty()) {</span>
+<span class="code-line" data-line="49">                childPrefix += frame.connector().equals(&quot;├─ &quot;) ? &quot;│  &quot; : &quot;   &quot;;</span>
+<span class="code-line" data-line="50">            }</span>
+<span class="code-line" data-line="51">            for (int i = task.children.size() - 1; i &gt;= 0; i--) {</span>
+<span class="code-line" data-line="52">                boolean last = i == task.children.size() - 1;</span>
+<span class="code-line" data-line="53">                String connector = last ? &quot;└─ &quot; : &quot;├─ &quot;;</span>
+<span class="code-line" data-line="54">                stack.push(part == 2</span>
+<span class="code-line" data-line="55">                        ? new Frame(task.children.get(i), &quot;  &quot;, &quot;&quot;)</span>
+<span class="code-line" data-line="56">                        : new Frame(task.children.get(i), childPrefix, connector));</span>
+<span class="code-line" data-line="57">            }</span>
+<span class="code-line" data-line="58">        }</span>
+<span class="code-line" data-line="59">        return output;</span>
+<span class="code-line" data-line="60">    }</span>
+<span class="code-line" data-line="61"></span>
+<span class="code-line" data-line="62">    // 支持引号内逗号、双引号转义、最后一个空字段；字段内不含换行。</span>
+<span class="code-line" data-line="63">    private List&lt;String&gt; parseCsvRow(String line) {</span>
+<span class="code-line" data-line="64">        List&lt;String&gt; fields = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="65">        StringBuilder field = new StringBuilder();</span>
+<span class="code-line" data-line="66">        boolean quoted = false;</span>
+<span class="code-line" data-line="67">        for (int i = 0; i &lt; line.length(); i++) {</span>
+<span class="code-line" data-line="68">            char ch = line.charAt(i);</span>
+<span class="code-line" data-line="69">            if (ch == &#x27;&quot;&#x27;) {</span>
+<span class="code-line" data-line="70">                if (quoted &amp;&amp; i + 1 &lt; line.length() &amp;&amp; line.charAt(i + 1) == &#x27;&quot;&#x27;) {</span>
+<span class="code-line" data-line="71">                    field.append(&#x27;&quot;&#x27;);</span>
+<span class="code-line" data-line="72">                    i++;</span>
+<span class="code-line" data-line="73">                } else {</span>
+<span class="code-line" data-line="74">                    quoted = !quoted;</span>
+<span class="code-line" data-line="75">                }</span>
+<span class="code-line" data-line="76">            } else if (ch == &#x27;,&#x27; &amp;&amp; !quoted) {</span>
+<span class="code-line" data-line="77">                fields.add(field.toString());</span>
+<span class="code-line" data-line="78">                field.setLength(0);</span>
+<span class="code-line" data-line="79">            } else {</span>
+<span class="code-line" data-line="80">                field.append(ch);</span>
+<span class="code-line" data-line="81">            }</span>
+<span class="code-line" data-line="82">        }</span>
+<span class="code-line" data-line="83">        fields.add(field.toString());</span>
+<span class="code-line" data-line="84">        return fields;</span>
+<span class="code-line" data-line="85">    }</span>
+<span class="code-line" data-line="86">}</span>
+</code></pre>
+<p id="copy-result" role="status"></p><p class="muted"><strong>复杂度：</strong>设输入字符数为C、输出字符数为L：时间O(C+L)，空间O(C+L)（包含节点、前缀和结果）。显式栈避免深树的递归栈溢出。</p>
+</section><footer><a href="02-invoice.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
 <script id="lesson-data" type="application/json">{"n": 1, "pkg": "p01_task_tree", "slug": "task_tree", "title": "Task Tree · CSV 与层级打印", "source": "论坛三篇面经；精确排版为本地约定", "contract": "## 题目与分问\n\n输入是无 header 的 CSV 字符串：\n\n```text\n01/01/2025,task,T1,cook dinner\n01/01/2025,subtask,T1,T2,buy groceries\n```\n\n- P1 `render(csv, 1)`：只输出 task 行，每行 `id name`，忽略 subtask。\n- P2 `render(csv, 2)`：支持一层 subtask，每个子节点前两个空格。\n- P3 `render(csv, 3)`：一层子节点改为 `├─ ` / `└─ ` 前缀。\n- P4 `render(csv, 4)`：支持任意深度。祖先还有后续兄弟时延续 `│  `，否则使用三个空格。根没有分支前缀。\n\n## 本地约定\n\n根顺序按 task 出现顺序，兄弟按各自 subtask 出现顺序，绝不按 timestamp 排序。父节点可以晚于孩子出现。ID 唯一，父存在，无环，P2/P3 输入最多一层。空输入返回空列表。每行 4 或 5 个字段；支持 CSV 引号、字段内逗号和 `\"\"` 转义，不支持字段内换行；支持 CRLF。字段保留原样，不 trim。返回 List\u003cString>，没有末尾换行。\n\n例如 P4：\n\n```text\nT1 cook dinner\n├─ T2 buy groceries\n│  └─ T4 vegetables\n└─ T3 set table\n```\n\n分问拆法是练习用，论坛没有一致的标准分问表。", "steps": [["读入行，而不是按时间排序", "输入顺序：T1 → T2 → T3 → T4", "task 是根；subtask 额外带 parentId。先确认两种行的字段数。"], ["把父子关系连起来", "T1 cook dinner\n├─ T2 buy groceries\n│  └─ T4 vegetables\n└─ T3 set table", "T4 的父亲是 T2，不是上一行节点。孩子先到也不能丢。"], ["看当前节点是不是最后一个孩子", "T2 → ├─\nT3 → └─\nT4 → └─", "last 是相对同一父亲的兄弟列表而言，不是整个输入的最后一行。"], ["把祖先的状态带到下一层", "T1\n├─ T2\n│  └─ T4\n└─ T3", "T2 后面还有 T3，所以 T4 前面要继续画 │。每层保存“祖先还有兄弟吗”。"]], "refs": "§2.1", "tests": 8}</script></main></body></html>

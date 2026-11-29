@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fraud Detection · 计数、比例与争议 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
-<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 11</p><h1>Fraud Detection · 计数、比例与争议</h1><p class="muted">题库包整理稿；争议行为需澄清 · 材料 §2B.7</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fraud Detection · 计数、比例与争议 · Stripe Practice</title><link rel="stylesheet" href="style.css?v=java-solutions-1"><script defer src="lesson.js"></script><script defer src="solutions.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 11</p><h1>Fraud Detection · 计数、比例与争议</h1><p class="muted">题库包整理稿；争议行为需澄清 · 材料 §2B.7</p><nav class="lesson-sections" aria-label="本页内容"><a href="#walkthrough">看动画</a><a href="#reference-solution">看完整 Java 代码</a></nav></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
 <div class="panel"><h2>题目与分问</h2>
 <p>实现 <code>detect(fraudulentCodes, thresholds, merchantMcc, minTransactions, events, part)</code> 返回字典序、逗号连接的风险账户ID。保留事件 CSV 解析练习；其他章节因原稿未定义区块分隔符，直接提供类型化参数。</p>
 <p>事件：<code>CHARGE,id,account,amount,code</code> 或 <code>DISPUTE,id</code>。</p>
@@ -11,13 +11,72 @@
 </ul>
 <h2>本地约定</h2>
 <p>争议不减少总笔数；重复争议幂等，只引用已有 charge；charge ID唯一。非 fraudulentCodes 的 code 均视为非风险。只评估至少有一笔交易的商户，minTransactions 是每个商户的总笔数。门槛齐全，事件合法，不按 Double 外观猜计数/比例，由 part 明确指定。输入不会溢出 int；金额不参与风险计算。返回最终状态，而不是曾经被标记的全部用户。</p></div>
-<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
-python3 run.py 11 --part 1
-python3 run.py 11</code></pre><p><a href="src/p11_fraud/Solution.java">打开 Solution.java 文件</a> · <a href="src/p11_fraud/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
-<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
-<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+
+<details id="walkthrough" open><summary>动画讲解</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。下方可直接对照完整 Java 实现。</p>
 <div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
 <div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
 <h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Fraud Detection · 计数、比例与争议 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
-</details><footer><a href="10-currency.html">上一题</a> · <a href="12-ring.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+</details><section class="panel reference-solution" id="reference-solution" aria-labelledby="reference-heading">
+<div class="sticky-title"><h2 id="reference-heading">完整 Java 参考实现</h2><button type="button" id="copy-solution">复制完整代码</button></div>
+<p>下面是可直接放进本题 Solution.java 的完整实现，包含所需的 record、辅助类与方法，覆盖题面列出的全部 Part。</p>
+<div class="controls reference-steps" aria-label="分段读代码"><button type="button" class="reference-step" aria-pressed="false" data-start="25" data-end="33" data-note="商户保存总数和风险数，chargeId保存交易归属及当前是否风险。金额不参与计算。">记录每笔交易</button><button type="button" class="reference-step" aria-pressed="false" data-start="34" data-end="42" data-note="只有仍是风险的charge才扣一次；扣完改成false。总笔数保留，重复争议不再扣。">争议保持幂等</button><button type="button" class="reference-step" aria-pressed="false" data-start="43" data-end="55" data-note="处理完事件后再算门槛，避免留下已经被争议撤销的风险标记。计数与比例由part选择，最后按ID排序。">根据最终状态输出</button></div><p class="notice" id="reference-note" aria-live="polite">点击上面的分段按钮，对照高亮代码阅读。</p>
+<pre class="solution-code" aria-label="完整 Java Solution"><code id="solution-code"><span class="code-line" data-line="1">package p11_fraud;</span>
+<span class="code-line" data-line="2"></span>
+<span class="code-line" data-line="3">import java.util.*;</span>
+<span class="code-line" data-line="4"></span>
+<span class="code-line" data-line="5">public class Solution {</span>
+<span class="code-line" data-line="6">    private static class Charge {</span>
+<span class="code-line" data-line="7">        final String account;</span>
+<span class="code-line" data-line="8">        boolean fraudulent;</span>
+<span class="code-line" data-line="9"></span>
+<span class="code-line" data-line="10">        Charge(String account, boolean fraudulent) {</span>
+<span class="code-line" data-line="11">            this.account = account;</span>
+<span class="code-line" data-line="12">            this.fraudulent = fraudulent;</span>
+<span class="code-line" data-line="13">        }</span>
+<span class="code-line" data-line="14">    }</span>
+<span class="code-line" data-line="15">    private static class Counts {</span>
+<span class="code-line" data-line="16">        int total;</span>
+<span class="code-line" data-line="17">        int fraudulent;</span>
+<span class="code-line" data-line="18">    }</span>
+<span class="code-line" data-line="19"></span>
+<span class="code-line" data-line="20">    public String detect(Set&lt;String&gt; fraudulentCodes, Map&lt;String, Double&gt; thresholds,</span>
+<span class="code-line" data-line="21">                         Map&lt;String, String&gt; merchantMcc, int minTransactions,</span>
+<span class="code-line" data-line="22">                         List&lt;String&gt; events, int part) {</span>
+<span class="code-line" data-line="23">        Map&lt;String, Charge&gt; charges = new HashMap&lt;&gt;();</span>
+<span class="code-line" data-line="24">        Map&lt;String, Counts&gt; counts = new HashMap&lt;&gt;();</span>
+<span class="code-line" data-line="25">        for (String event : events) {</span>
+<span class="code-line" data-line="26">            String[] fields = event.split(&quot;,&quot;);</span>
+<span class="code-line" data-line="27">            if (fields[0].equals(&quot;CHARGE&quot;)) {</span>
+<span class="code-line" data-line="28">                String account = fields[2];</span>
+<span class="code-line" data-line="29">                boolean fraudulent = fraudulentCodes.contains(fields[4]);</span>
+<span class="code-line" data-line="30">                charges.put(fields[1], new Charge(account, fraudulent));</span>
+<span class="code-line" data-line="31">                Counts state = counts.computeIfAbsent(account, key -&gt; new Counts());</span>
+<span class="code-line" data-line="32">                state.total++;</span>
+<span class="code-line" data-line="33">                if (fraudulent) state.fraudulent++;</span>
+<span class="code-line" data-line="34">            } else if (part &gt;= 3) {</span>
+<span class="code-line" data-line="35">                Charge charge = charges.get(fields[1]);</span>
+<span class="code-line" data-line="36">                if (charge.fraudulent) {</span>
+<span class="code-line" data-line="37">                    counts.get(charge.account).fraudulent--;</span>
+<span class="code-line" data-line="38">                    charge.fraudulent = false; // 重复DISPUTE不重复扣减。</span>
+<span class="code-line" data-line="39">                }</span>
+<span class="code-line" data-line="40">            }</span>
+<span class="code-line" data-line="41">        }</span>
+<span class="code-line" data-line="42"></span>
+<span class="code-line" data-line="43">        List&lt;String&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="44">        for (Map.Entry&lt;String, Counts&gt; entry : counts.entrySet()) {</span>
+<span class="code-line" data-line="45">            Counts state = entry.getValue();</span>
+<span class="code-line" data-line="46">            if (state.total &lt; minTransactions) continue;</span>
+<span class="code-line" data-line="47">            double score = part == 1 ? state.fraudulent</span>
+<span class="code-line" data-line="48">                    : (double) state.fraudulent / state.total;</span>
+<span class="code-line" data-line="49">            double threshold = thresholds.get(merchantMcc.get(entry.getKey()));</span>
+<span class="code-line" data-line="50">            if (score &gt;= threshold) result.add(entry.getKey());</span>
+<span class="code-line" data-line="51">        }</span>
+<span class="code-line" data-line="52">        Collections.sort(result);</span>
+<span class="code-line" data-line="53">        return String.join(&quot;,&quot;, result);</span>
+<span class="code-line" data-line="54">    }</span>
+<span class="code-line" data-line="55">}</span>
+</code></pre>
+<p id="copy-result" role="status"></p><p class="muted"><strong>复杂度：</strong>E个事件、M个有交易的商户：O(E+M log M)时间、O(E+M)空间。</p>
+</section><footer><a href="10-currency.html">上一题</a> · <a href="12-ring.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
 <script id="lesson-data" type="application/json">{"n": 11, "pkg": "p11_fraud", "slug": "fraud", "title": "Fraud Detection · 计数、比例与争议", "source": "题库包整理稿；争议行为需澄清", "contract": "## 题目与分问\n\n实现 `detect(fraudulentCodes, thresholds, merchantMcc, minTransactions, events, part)` 返回字典序、逗号连接的风险账户ID。保留事件 CSV 解析练习；其他章节因原稿未定义区块分隔符，直接提供类型化参数。\n\n事件：`CHARGE,id,account,amount,code` 或 `DISPUTE,id`。\n\n- P1 thresholds 为整数计数（通过 Double 传入），风险笔数≥门槛 且总笔数≥minTransactions。\n- P2 thresholds 为[0,1]比例，风险笔数/总笔数≥门槛。\n- P3 保留比例规则，DISPUTE 将指定 charge 变成非风险；可能撤销商户风险标记。\n\n## 本地约定\n\n争议不减少总笔数；重复争议幂等，只引用已有 charge；charge ID唯一。非 fraudulentCodes 的 code 均视为非风险。只评估至少有一笔交易的商户，minTransactions 是每个商户的总笔数。门槛齐全，事件合法，不按 Double 外观猜计数/比例，由 part 明确指定。输入不会溢出 int；金额不参与风险计算。返回最终状态，而不是曾经被标记的全部用户。", "steps": [["每笔charge增加总数", "CHARGE 1 bad → fraud1 / total1\nCHARGE 2 bad → fraud2 / total2\nCHARGE 3 bad → fraud3 / total3", "金额不是分母，交易笔数才是。"], ["达到门槛才标记", "MCC threshold=0.8\nminTransactions=2\n3/3=1.0 → 风险", "总笔数门槛和风险比例门槛需同时满足。"], ["争议只改变风险计数", "DISPUTE 2\nfraud 3 → 2\ntotal 3 → 3", "本地约定保留分母，重复争议不能再次扣减。"], ["重新判断最终状态", "2/3≈0.667 \u003c0.8\n最终不是风险账户", "不能用只增不减的风险账户集合，争议可能使其退出。"]], "refs": "§2B.7", "tests": 8}</script></main></body></html>

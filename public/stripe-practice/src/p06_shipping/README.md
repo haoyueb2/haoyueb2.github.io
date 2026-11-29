@@ -27,4 +27,4 @@ python3 run.py 06 --part 1
 
 `--part` 只运行所选分问；完成后运行整题做回归。初始抛出 TODO 属于正常失败。
 
-[题面与可展开动画](../../06-shipping.html)
+[题面、动画与完整参考实现](../../06-shipping.html)

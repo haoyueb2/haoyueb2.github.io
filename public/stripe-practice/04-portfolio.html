@@ -1,17 +1,54 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio · 账户估值 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
-<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 04</p><h1>Portfolio · 账户估值</h1><p class="muted">论坛只提供第一问；输入交易原例截断 · 材料 §2.5</p></header><p class="notice"><strong>第二梯队</strong> · 一篇店面报告只给出第一问。用短时间练现金、持仓数量、当前市值这三者的区别。</p>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio · 账户估值 · Stripe Practice</title><link rel="stylesheet" href="style.css?v=java-solutions-1"><script defer src="lesson.js"></script><script defer src="solutions.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 04</p><h1>Portfolio · 账户估值</h1><p class="muted">论坛只提供第一问；输入交易原例截断 · 材料 §2.5</p><nav class="lesson-sections" aria-label="本页内容"><a href="#walkthrough">看动画</a><a href="#reference-solution">看完整 Java 代码</a></nav></header><p class="notice"><strong>第二梯队</strong> · 一篇店面报告只给出第一问。用短时间练现金、持仓数量、当前市值这三者的区别。</p>
 <div class="panel"><h2>题目</h2>
 <p>实现 <code>value(initialBalance, transactions, currentPrices)</code>。交易记录 <code>Trade(symbol, type, price, quantity, day)</code> 按列表顺序执行，type 为 buy/sell。返回 <code>Valuation(cashBalance, holdings, totalValue)</code>，holdings 是 <strong>symbol → 当前市值</strong>，不是股数。</p>
 <h2>本地约定</h2>
 <p>只有 P1，不猜后续题。全部金额与数量为非负整数；交易合法，卖出不超持仓、买入资金充足，剩余持仓均有当前价。day 不控制排序，不额外收费用；零持股从结果中省略。输入与输出全部计算在 long 安全范围内，注意中间乘法使用 long。Map 不比较迭代顺序。</p></div>
-<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
-python3 run.py 04 --part 1
-python3 run.py 04</code></pre><p><a href="src/p04_portfolio/Solution.java">打开 Solution.java 文件</a> · <a href="src/p04_portfolio/TestMain.java">查看 6 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
-<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
-<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+
+<details id="walkthrough" open><summary>动画讲解</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。下方可直接对照完整 Java 实现。</p>
 <div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
 <div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
 <h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Portfolio · 账户估值 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
-</details><footer><a href="03-kyc.html">上一题</a> · <a href="05-rebalance.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+</details><section class="panel reference-solution" id="reference-solution" aria-labelledby="reference-heading">
+<div class="sticky-title"><h2 id="reference-heading">完整 Java 参考实现</h2><button type="button" id="copy-solution">复制完整代码</button></div>
+<p>下面是可直接放进本题 Solution.java 的完整实现，包含所需的 record、辅助类与方法，覆盖题面列出的全部 Part。</p>
+<div class="controls reference-steps" aria-label="分段读代码"><button type="button" class="reference-step" aria-pressed="false" data-start="15" data-end="21" data-note="buy的有符号数量为正、sell为负；现金减去成交价乘有符号数量，同时更新股数。不按day排序。">按顺序更新账本</button><button type="button" class="reference-step" aria-pressed="false" data-start="22" data-end="33" data-note="处理完交易后才乘currentPrices。零股数省略；输出holdings的值是市值而不是股数，最后加上现金。">用当前价估值</button></div><p class="notice" id="reference-note" aria-live="polite">点击上面的分段按钮，对照高亮代码阅读。</p>
+<pre class="solution-code" aria-label="完整 Java Solution"><code id="solution-code"><span class="code-line" data-line="1">package p04_portfolio;</span>
+<span class="code-line" data-line="2"></span>
+<span class="code-line" data-line="3">import java.util.*;</span>
+<span class="code-line" data-line="4"></span>
+<span class="code-line" data-line="5">public class Solution {</span>
+<span class="code-line" data-line="6">    public record Trade(String symbol, String type, long price, long quantity, int day) {}</span>
+<span class="code-line" data-line="7">    public record Valuation(long cashBalance, Map&lt;String, Long&gt; holdings, long totalValue) {}</span>
+<span class="code-line" data-line="8"></span>
+<span class="code-line" data-line="9">    public Valuation value(long initialBalance, List&lt;Trade&gt; transactions,</span>
+<span class="code-line" data-line="10">                           Map&lt;String, Long&gt; currentPrices) {</span>
+<span class="code-line" data-line="11">        long cash = initialBalance;</span>
+<span class="code-line" data-line="12">        Map&lt;String, Long&gt; quantities = new HashMap&lt;&gt;();</span>
+<span class="code-line" data-line="13"></span>
+<span class="code-line" data-line="14">        // 列表顺序就是执行顺序，不按 day 再排序。</span>
+<span class="code-line" data-line="15">        for (Trade trade : transactions) {</span>
+<span class="code-line" data-line="16">            long signedQuantity = trade.type().equals(&quot;buy&quot;)</span>
+<span class="code-line" data-line="17">                    ? trade.quantity() : -trade.quantity();</span>
+<span class="code-line" data-line="18">            cash -= trade.price() * signedQuantity;</span>
+<span class="code-line" data-line="19">            quantities.merge(trade.symbol(), signedQuantity, Long::sum);</span>
+<span class="code-line" data-line="20">        }</span>
+<span class="code-line" data-line="21"></span>
+<span class="code-line" data-line="22">        Map&lt;String, Long&gt; holdings = new TreeMap&lt;&gt;();</span>
+<span class="code-line" data-line="23">        long total = cash;</span>
+<span class="code-line" data-line="24">        for (Map.Entry&lt;String, Long&gt; entry : quantities.entrySet()) {</span>
+<span class="code-line" data-line="25">            if (entry.getValue() == 0) continue;</span>
+<span class="code-line" data-line="26">            // 成交价更新现金；当前价负责最后估值。</span>
+<span class="code-line" data-line="27">            long marketValue = entry.getValue() * currentPrices.get(entry.getKey());</span>
+<span class="code-line" data-line="28">            holdings.put(entry.getKey(), marketValue);</span>
+<span class="code-line" data-line="29">            total += marketValue;</span>
+<span class="code-line" data-line="30">        }</span>
+<span class="code-line" data-line="31">        return new Valuation(cash, holdings, total);</span>
+<span class="code-line" data-line="32">    }</span>
+<span class="code-line" data-line="33">}</span>
+</code></pre>
+<p id="copy-result" role="status"></p><p class="muted"><strong>复杂度：</strong>T笔交易、S支股票：O(T+S log S)时间（TreeMap输出排序），O(S)空间。</p>
+</section><footer><a href="03-kyc.html">上一题</a> · <a href="05-rebalance.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
 <script id="lesson-data" type="application/json">{"n": 4, "pkg": "p04_portfolio", "slug": "portfolio", "title": "Portfolio · 账户估值", "source": "论坛只提供第一问；输入交易原例截断", "contract": "## 题目\n\n实现 `value(initialBalance, transactions, currentPrices)`。交易记录 `Trade(symbol, type, price, quantity, day)` 按列表顺序执行，type 为 buy/sell。返回 `Valuation(cashBalance, holdings, totalValue)`，holdings 是 **symbol → 当前市值**，不是股数。\n\n## 本地约定\n\n只有 P1，不猜后续题。全部金额与数量为非负整数；交易合法，卖出不超持仓、买入资金充足，剩余持仓均有当前价。day 不控制排序，不额外收费用；零持股从结果中省略。输入与输出全部计算在 long 安全范围内，注意中间乘法使用 long。Map 不比较迭代顺序。", "steps": [["从现金与零持仓开始", "cash=200000\nAAPL shares=0", "交易用成交价更新现金，估值才用当前市场价。"], ["买入20股，每股120", "cash=197600\nAAPL shares=20", "现金减少 120×20=2400；股数增加20。"], ["卖出10股，每股130", "cash=198900\nAAPL shares=10", "现金增加1300；股数减少10。按列表顺序处理。"], ["用当前价200估值", "AAPL value=10×200=2000\ntotal=198900+2000=200900", "输出 holdings 是每支股票的市值。这里使用可见两笔交易独立构造完整例子。"]], "refs": "§2.5", "tests": 6}</script></main></body></html>

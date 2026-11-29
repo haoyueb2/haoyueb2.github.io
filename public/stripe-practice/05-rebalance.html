@@ -1,18 +1,58 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>账户调拨 · 官方样例 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
-<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 05</p><h1>账户调拨 · 官方样例</h1><p class="muted">所给材料中的 Stripe 官方 WTE 样例 · 材料 §3</p></header><p class="notice"><strong>主练 · 官方样例</strong> · 官方 WTE 给出的练习样例。先做任意合法调拨，再用程序重放并验证；无需一开始追求最少次数。</p>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>账户调拨 · 官方样例 · Stripe Practice</title><link rel="stylesheet" href="style.css?v=java-solutions-1"><script defer src="lesson.js"></script><script defer src="solutions.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 05</p><h1>账户调拨 · 官方样例</h1><p class="muted">所给材料中的 Stripe 官方 WTE 样例 · 材料 §3</p><nav class="lesson-sections" aria-label="本页内容"><a href="#walkthrough">看动画</a><a href="#reference-solution">看完整 Java 代码</a></nav></header><p class="notice"><strong>主练 · 官方样例</strong> · 官方 WTE 给出的练习样例。先做任意合法调拨，再用程序重放并验证；无需一开始追求最少次数。</p>
 <div class="panel"><h2>题目</h2>
 <p>最多 500 个账户，余额有高于100也有低于100。返回 <code>List&lt;Transfer(from,to,amount)&gt;</code>，让每个账户最终至少100。只要正确，不要求最少转账次数。</p>
 <h2>本地约定</h2>
 <p>P1 实现 <code>rebalance(Map&lt;String,Long&gt; balances)</code>。阈值固定100，单位为整数；初始余额非负，总和与中间计算不会溢出 long。输入不能被修改；无需唯一转账顺序。转账金额必须 &gt;0，账户存在且两端不同，转出时不可透支；最终所有余额≥100且总额守恒。空账户返回空列表；总资金不足抛 <code>IllegalArgumentException</code>。这些异常和金额单位是本地补全。</p>
 <p>测试会实际重放你的转账，不会与官方某一种方案逐项比较。最少次数仅是官方讨论 follow-up，本套不把它当验收条件。</p></div>
-<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
-python3 run.py 05 --part 1
-python3 run.py 05</code></pre><p><a href="src/p05_rebalance/Solution.java">打开 Solution.java 文件</a> · <a href="src/p05_rebalance/TestMain.java">查看 7 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
-<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
-<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+
+<details id="walkthrough" open><summary>动画讲解</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。下方可直接对照完整 Java 实现。</p>
 <div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
 <div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
 <h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="账户调拨 · 官方样例 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
-</details><footer><a href="04-portfolio.html">上一题</a> · <a href="06-shipping.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+</details><section class="panel reference-solution" id="reference-solution" aria-labelledby="reference-heading">
+<div class="sticky-title"><h2 id="reference-heading">完整 Java 参考实现</h2><button type="button" id="copy-solution">复制完整代码</button></div>
+<p>下面是可直接放进本题 Solution.java 的完整实现，包含所需的 record、辅助类与方法，覆盖题面列出的全部 Part。</p>
+<div class="controls reference-steps" aria-label="分段读代码"><button type="button" class="reference-step" aria-pressed="false" data-start="9" data-end="16" data-note="总额不足100×账户数时无解。其余处理只改副本，让调用方可保留原余额并重放结果。">先检查可行性</button><button type="button" class="reference-step" aria-pressed="false" data-start="17" data-end="23" data-note="只把余额超过100的账户放入供给列表，后续每次最多取它高于100的部分。">收集供给账户</button><button type="button" class="reference-step" aria-pressed="false" data-start="24" data-end="36" data-note="取缺口与供给的较小值。耗尽的donor向前推进；资金充足保证仍有缺口时不会用完全部donor。这个实现不追求最少转账次数。">逐个填补缺口</button></div><p class="notice" id="reference-note" aria-live="polite">点击上面的分段按钮，对照高亮代码阅读。</p>
+<pre class="solution-code" aria-label="完整 Java Solution"><code id="solution-code"><span class="code-line" data-line="1">package p05_rebalance;</span>
+<span class="code-line" data-line="2"></span>
+<span class="code-line" data-line="3">import java.util.*;</span>
+<span class="code-line" data-line="4"></span>
+<span class="code-line" data-line="5">public class Solution {</span>
+<span class="code-line" data-line="6">    public record Transfer(String from, String to, long amount) {}</span>
+<span class="code-line" data-line="7"></span>
+<span class="code-line" data-line="8">    public List&lt;Transfer&gt; rebalance(Map&lt;String, Long&gt; balances) {</span>
+<span class="code-line" data-line="9">        long total = 0;</span>
+<span class="code-line" data-line="10">        for (long amount : balances.values()) total += amount;</span>
+<span class="code-line" data-line="11">        if (total &lt; 100L * balances.size()) {</span>
+<span class="code-line" data-line="12">            throw new IllegalArgumentException(&quot;总资金不足以让所有账户达到100&quot;);</span>
+<span class="code-line" data-line="13">        }</span>
+<span class="code-line" data-line="14"></span>
+<span class="code-line" data-line="15">        // 只修改副本；原输入保留，方便测试重放转账。</span>
+<span class="code-line" data-line="16">        Map&lt;String, Long&gt; current = new LinkedHashMap&lt;&gt;(balances);</span>
+<span class="code-line" data-line="17">        List&lt;String&gt; donors = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="18">        for (String id : current.keySet()) {</span>
+<span class="code-line" data-line="19">            if (current.get(id) &gt; 100) donors.add(id);</span>
+<span class="code-line" data-line="20">        }</span>
+<span class="code-line" data-line="21"></span>
+<span class="code-line" data-line="22">        List&lt;Transfer&gt; transfers = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="23">        int donorIndex = 0;</span>
+<span class="code-line" data-line="24">        for (String receiver : current.keySet()) {</span>
+<span class="code-line" data-line="25">            while (current.get(receiver) &lt; 100) {</span>
+<span class="code-line" data-line="26">                while (current.get(donors.get(donorIndex)) == 100) donorIndex++;</span>
+<span class="code-line" data-line="27">                String donor = donors.get(donorIndex);</span>
+<span class="code-line" data-line="28">                long amount = Math.min(100 - current.get(receiver), current.get(donor) - 100);</span>
+<span class="code-line" data-line="29">                current.put(donor, current.get(donor) - amount);</span>
+<span class="code-line" data-line="30">                current.put(receiver, current.get(receiver) + amount);</span>
+<span class="code-line" data-line="31">                transfers.add(new Transfer(donor, receiver, amount));</span>
+<span class="code-line" data-line="32">            }</span>
+<span class="code-line" data-line="33">        }</span>
+<span class="code-line" data-line="34">        return transfers;</span>
+<span class="code-line" data-line="35">    }</span>
+<span class="code-line" data-line="36">}</span>
+</code></pre>
+<p id="copy-result" role="status"></p><p class="muted"><strong>复杂度：</strong>n个账户：O(n)时间、O(n)空间，转账条数O(n)。不保证次数最少。</p>
+</section><footer><a href="04-portfolio.html">上一题</a> · <a href="06-shipping.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
 <script id="lesson-data" type="application/json">{"n": 5, "pkg": "p05_rebalance", "slug": "rebalance", "title": "账户调拨 · 官方样例", "source": "所给材料中的 Stripe 官方 WTE 样例", "contract": "## 题目\n\n最多 500 个账户，余额有高于100也有低于100。返回 `List\u003cTransfer(from,to,amount)>`，让每个账户最终至少100。只要正确，不要求最少转账次数。\n\n## 本地约定\n\nP1 实现 `rebalance(Map\u003cString,Long> balances)`。阈值固定100，单位为整数；初始余额非负，总和与中间计算不会溢出 long。输入不能被修改；无需唯一转账顺序。转账金额必须 >0，账户存在且两端不同，转出时不可透支；最终所有余额≥100且总额守恒。空账户返回空列表；总资金不足抛 `IllegalArgumentException`。这些异常和金额单位是本地补全。\n\n测试会实际重放你的转账，不会与官方某一种方案逐项比较。最少次数仅是官方讨论 follow-up，本套不把它当验收条件。", "steps": [["找出缺口与可供余额", "AU 80 → 缺20\nFR 70 → 缺30\nUS 140 → 可供40\nMX 110 → 可供10\nSG 120 → 可供20", "只允许把高于100的部分视为可供余额，就容易保住转出账户阈值。"], ["先补 AU", "US → AU: 20\nUS=120, AU=100", "一次转账可以取当前缺口和供给的较小值。"], ["再补 FR", "US → FR: 20\nMX → FR: 10\nFR=100", "缺口可以由多个账户补齐。不需要找到官方同一种顺序。"], ["程序化重放结果", "AU100 US100 MX100 SG120 FR100\n总额520 → 520 ✓", "验证账户存在、正金额、不透支、最终阈值和守恒；只看总额不足以证明正确。"]], "refs": "§3", "tests": 7}</script></main></body></html>

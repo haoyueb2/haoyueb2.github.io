@@ -1,18 +1,77 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>自行车 K 条简单路径 · 低优先级个例 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
-<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 13</p><h1>自行车 K 条简单路径 · 低优先级个例</h1><p class="muted">论坛电面个例，非主练 · 材料 §2.6</p></header><p class="notice"><strong>低优先级 · 算法个例</strong> · 偏算法的单篇电面报告，先完成主练题。</p>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>自行车 K 条简单路径 · 低优先级个例 · Stripe Practice</title><link rel="stylesheet" href="style.css?v=java-solutions-1"><script defer src="lesson.js"></script><script defer src="solutions.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 13</p><h1>自行车 K 条简单路径 · 低优先级个例</h1><p class="muted">论坛电面个例，非主练 · 材料 §2.6</p><nav class="lesson-sections" aria-label="本页内容"><a href="#walkthrough">看动画</a><a href="#reference-solution">看完整 Java 代码</a></nav></header><p class="notice"><strong>低优先级 · 算法个例</strong> · 偏算法的单篇电面报告，先完成主练题。</p>
 <div class="panel"><h2>题目</h2>
 <p>无向图 <code>Road(u,v,distance,bikeLane,elevationGain,trafficRisk)</code>，成本 = distance+2×elevationGain+3×trafficRisk。实现 <code>routes(roads,start,end,k,requireBikeLanes,closedRoads)</code> 返回最多k条 <code>Route(cost,path)</code>。</p>
 <p>先过滤无自行车道的边（开关开启时）及封闭的无向边，再返回不重复节点的简单路径。按成本升序，相同成本按节点整数序列字典序。不足k条全部返回，不可达返回空。</p>
 <h2>本地约定</h2>
 <p>P1 一次完整规格，不人为猜分问。节点为非负整数，无平行边或自环；边成本为非负long且路径和安全；正反方向使用同一成本（原评论问到但未获答，此处明确固定）。closedRoads 用 <code>Pair(u,v)</code>，方向不影响；k≥1。start=end 时直接 [(0,[start])]。论坛未提供完整示例边表，本地测试用独立小图。优先保证小图正确；原文n≤100,k≤10，枚举所有简单路径可能指数爆炸，测试通过不代表规模达标。</p></div>
-<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
-python3 run.py 13 --part 1
-python3 run.py 13</code></pre><p><a href="src/p13_bike_paths/Solution.java">打开 Solution.java 文件</a> · <a href="src/p13_bike_paths/TestMain.java">查看 7 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
-<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
-<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+
+<details id="walkthrough" open><summary>动画讲解</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。下方可直接对照完整 Java 实现。</p>
 <div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
 <div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
 <h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="自行车 K 条简单路径 · 低优先级个例 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
-</details><footer><a href="12-ring.html">上一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+</details><section class="panel reference-solution" id="reference-solution" aria-labelledby="reference-heading">
+<div class="sticky-title"><h2 id="reference-heading">完整 Java 参考实现</h2><button type="button" id="copy-solution">复制完整代码</button></div>
+<p>下面是可直接放进本题 Solution.java 的完整实现，包含所需的 record、辅助类与方法，覆盖题面列出的全部 Part。</p>
+<div class="controls reference-steps" aria-label="分段读代码"><button type="button" class="reference-step" aria-pressed="false" data-start="15" data-end="23" data-note="先按车道开关与无向封路过滤，再把复合成本写成两个方向的边。">过滤并建无向图</button><button type="button" class="reference-step" aria-pressed="false" data-start="24" data-end="29" data-note="优先扩展成本最小的路径前缀，同成本按整数路径字典序。成本非负，所以终点候选弹出时可按序收集。">候选按结果规则排序</button><button type="button" class="reference-step" aria-pressed="false" data-start="30" data-end="55" data-note="每条路径只排除自身已有节点，不能共用一个全局visited。得到k条或队列耗尽就停止。此直接实现最坏仍有指数个候选，适合讲清正确性；大图可进一步讨论Yen等K最短简单路径算法。">逐路径避免环</button></div><p class="notice" id="reference-note" aria-live="polite">点击上面的分段按钮，对照高亮代码阅读。</p>
+<pre class="solution-code" aria-label="完整 Java Solution"><code id="solution-code"><span class="code-line" data-line="1">package p13_bike_paths;</span>
+<span class="code-line" data-line="2"></span>
+<span class="code-line" data-line="3">import java.util.*;</span>
+<span class="code-line" data-line="4"></span>
+<span class="code-line" data-line="5">public class Solution {</span>
+<span class="code-line" data-line="6">    public record Road(int u, int v, long distance, boolean bikeLane,</span>
+<span class="code-line" data-line="7">                       long elevationGain, long trafficRisk) {}</span>
+<span class="code-line" data-line="8">    public record Pair(int u, int v) {}</span>
+<span class="code-line" data-line="9">    public record Route(long cost, List&lt;Integer&gt; path) {}</span>
+<span class="code-line" data-line="10">    private record Edge(int to, long cost) {}</span>
+<span class="code-line" data-line="11"></span>
+<span class="code-line" data-line="12">    public List&lt;Route&gt; routes(List&lt;Road&gt; roads, int start, int end, int k,</span>
+<span class="code-line" data-line="13">                              boolean requireBikeLanes, Set&lt;Pair&gt; closedRoads) {</span>
+<span class="code-line" data-line="14">        Map&lt;Integer, List&lt;Edge&gt;&gt; graph = new HashMap&lt;&gt;();</span>
+<span class="code-line" data-line="15">        for (Road road : roads) {</span>
+<span class="code-line" data-line="16">            if (requireBikeLanes &amp;&amp; !road.bikeLane()) continue;</span>
+<span class="code-line" data-line="17">            if (closedRoads.contains(new Pair(road.u(), road.v()))</span>
+<span class="code-line" data-line="18">                    || closedRoads.contains(new Pair(road.v(), road.u()))) continue;</span>
+<span class="code-line" data-line="19">            long cost = road.distance() + 2 * road.elevationGain() + 3 * road.trafficRisk();</span>
+<span class="code-line" data-line="20">            graph.computeIfAbsent(road.u(), key -&gt; new ArrayList&lt;&gt;()).add(new Edge(road.v(), cost));</span>
+<span class="code-line" data-line="21">            graph.computeIfAbsent(road.v(), key -&gt; new ArrayList&lt;&gt;()).add(new Edge(road.u(), cost));</span>
+<span class="code-line" data-line="22">        }</span>
+<span class="code-line" data-line="23">        // 非负成本：按“成本、路径字典序”依次扩展候选前缀。</span>
+<span class="code-line" data-line="24">        PriorityQueue&lt;Route&gt; candidates = new PriorityQueue&lt;&gt;((a, b) -&gt; {</span>
+<span class="code-line" data-line="25">            int byCost = Long.compare(a.cost(), b.cost());</span>
+<span class="code-line" data-line="26">            return byCost != 0 ? byCost : comparePaths(a.path(), b.path());</span>
+<span class="code-line" data-line="27">        });</span>
+<span class="code-line" data-line="28">        candidates.add(new Route(0, List.of(start)));</span>
+<span class="code-line" data-line="29">        List&lt;Route&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="30">        while (!candidates.isEmpty() &amp;&amp; result.size() &lt; k) {</span>
+<span class="code-line" data-line="31">            Route current = candidates.remove();</span>
+<span class="code-line" data-line="32">            int last = current.path().get(current.path().size() - 1);</span>
+<span class="code-line" data-line="33">            if (last == end) {</span>
+<span class="code-line" data-line="34">                result.add(current);</span>
+<span class="code-line" data-line="35">                continue;</span>
+<span class="code-line" data-line="36">            }</span>
+<span class="code-line" data-line="37">            for (Edge edge : graph.getOrDefault(last, List.of())) {</span>
+<span class="code-line" data-line="38">                // 每条候选独立判断访问历史，不能共用一个全局visited。</span>
+<span class="code-line" data-line="39">                if (current.path().contains(edge.to())) continue;</span>
+<span class="code-line" data-line="40">                List&lt;Integer&gt; nextPath = new ArrayList&lt;&gt;(current.path());</span>
+<span class="code-line" data-line="41">                nextPath.add(edge.to());</span>
+<span class="code-line" data-line="42">                candidates.add(new Route(current.cost() + edge.cost(), nextPath));</span>
+<span class="code-line" data-line="43">            }</span>
+<span class="code-line" data-line="44">        }</span>
+<span class="code-line" data-line="45">        return result;</span>
+<span class="code-line" data-line="46">    }</span>
+<span class="code-line" data-line="47"></span>
+<span class="code-line" data-line="48">    private int comparePaths(List&lt;Integer&gt; a, List&lt;Integer&gt; b) {</span>
+<span class="code-line" data-line="49">        for (int i = 0; i &lt; Math.min(a.size(), b.size()); i++) {</span>
+<span class="code-line" data-line="50">            int comparison = Integer.compare(a.get(i), b.get(i));</span>
+<span class="code-line" data-line="51">            if (comparison != 0) return comparison;</span>
+<span class="code-line" data-line="52">        }</span>
+<span class="code-line" data-line="53">        return Integer.compare(a.size(), b.size());</span>
+<span class="code-line" data-line="54">    }</span>
+<span class="code-line" data-line="55">}</span>
+</code></pre>
+<p id="copy-result" role="status"></p><p class="muted"><strong>复杂度：</strong>以P表示实际入队的简单路径前缀数，复制与比较路径还依赖路径长度。最坏P为指数级；此实现侧重完整行为，不保证n=100任意稠密图的性能。</p>
+</section><footer><a href="12-ring.html">上一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
 <script id="lesson-data" type="application/json">{"n": 13, "pkg": "p13_bike_paths", "slug": "bike_paths", "title": "自行车 K 条简单路径 · 低优先级个例", "source": "论坛电面个例，非主练", "contract": "## 题目\n\n无向图 `Road(u,v,distance,bikeLane,elevationGain,trafficRisk)`，成本 = distance+2×elevationGain+3×trafficRisk。实现 `routes(roads,start,end,k,requireBikeLanes,closedRoads)` 返回最多k条 `Route(cost,path)`。\n\n先过滤无自行车道的边（开关开启时）及封闭的无向边，再返回不重复节点的简单路径。按成本升序，相同成本按节点整数序列字典序。不足k条全部返回，不可达返回空。\n\n## 本地约定\n\nP1 一次完整规格，不人为猜分问。节点为非负整数，无平行边或自环；边成本为非负long且路径和安全；正反方向使用同一成本（原评论问到但未获答，此处明确固定）。closedRoads 用 `Pair(u,v)`，方向不影响；k≥1。start=end 时直接 [(0,[start])]。论坛未提供完整示例边表，本地测试用独立小图。优先保证小图正确；原文n≤100,k≤10，枚举所有简单路径可能指数爆炸，测试通过不代表规模达标。", "steps": [["先过滤再搜索", "0—1 无自行车道\n0—2 有自行车道\nclosed=(1,0)", "无向封路必须同时排除0→1和1→0。"], ["把属性合为成本", "distance2 +2×gain2 +3×risk2\n=12", "不要把爬升当成有方向的负值，本地每个方向用相同非负成本。"], ["每条候选维护自己的已访问节点", "0→1→2 ✓\n0→1→0→2 ×", "简单路径限制是每条路径内部不能重复节点，不能用一个全局visited封死其他候选。"], ["排序并取k个", "cost2: [0,1,3]\ncost2: [0,2,3]\ncost5: [0,3]", "同成本按整数节点序列比较；完整枚举只适合小图，规模是后续优化讨论。"]], "refs": "§2.6", "tests": 7}</script></main></body></html>

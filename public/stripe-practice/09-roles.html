@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accounts / Users / Roles · 继承查询 · Stripe Practice</title><link rel="stylesheet" href="style.css"><script defer src="lesson.js"></script></head><body><main>
-<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 09</p><h1>Accounts / Users / Roles · 继承查询</h1><p class="muted">题库包整理稿；空filter示例与向下继承矛盾 · 材料 §2B.5</p></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
+<html lang="zh-CN"><head><meta name="robots" content="noindex, nofollow, noarchive"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accounts / Users / Roles · 继承查询 · Stripe Practice</title><link rel="stylesheet" href="style.css?v=java-solutions-1"><script defer src="lesson.js"></script><script defer src="solutions.js"></script></head><body><main>
+<header><a href="index.html">← 全部练习</a><p class="eyebrow">STRIPE PRACTICE / 09</p><h1>Accounts / Users / Roles · 继承查询</h1><p class="muted">题库包整理稿；空filter示例与向下继承矛盾 · 材料 §2B.5</p><nav class="lesson-sections" aria-label="本页内容"><a href="#walkthrough">看动画</a><a href="#reference-solution">看完整 Java 代码</a></nav></header><p class="notice"><strong>补充练习</strong> · 主要来自二手题库包。有余力时再练，优先完成01、02、05。</p>
 <div class="panel"><h2>题目与分问</h2>
 <p><code>Account(id,parent)</code>，root 的 parent 为 null，结构无环，父存在；<code>Assignment(user,account,role)</code> 按分配出现顺序。</p>
 <ul>
@@ -11,13 +11,72 @@
 </ul>
 <h2>本地约定</h2>
 <p>用户按 assignments 中首次出现的全局顺序输出；角色结果去重后按字典序。空 filter 仍仅限本账户有效用户，不等于所有已知用户：原稿把只在 proj_1 的 usr_3 也列在 wksp_1 空 filter 输出，与向下继承相矛盾，本地不采用该例。未知账户或用户返回空列表。只查询，不改变输入。</p></div>
-<div class="panel"><h2>动手区</h2><p><a href="stripe-practice.zip" download>下载本地练习包</a>，解压后运行下面的命令。</p><p>先读同目录题面，在 Solution.java 写实现。可以先只跑一个 Part，再运行整题检查早期行为。</p><pre><code>cd stripe-practice
-python3 run.py 09 --part 1
-python3 run.py 09</code></pre><p><a href="src/p09_roles/Solution.java">打开 Solution.java 文件</a> · <a href="src/p09_roles/TestMain.java">查看 8 个测试用例</a></p><p class="muted">文件链接在浏览器中可能显示源码；编辑请使用 IDE。</p></div>
-<details id="walkthrough"><summary>展开动画与思路提示（会透露解题方向）</summary>
-<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。这里不提供完整 Java 解答。</p>
+
+<details id="walkthrough" open><summary>动画讲解</summary>
+<p class="muted">同一份小例子逐步演示；无需联网。每步可停下来对照变量。下方可直接对照完整 Java 实现。</p>
 <div class="controls"><button id="prev">← 上一步</button><button id="play" class="primary">自动播放</button><button id="next">下一步 →</button><button id="reset">重来</button><span id="counter"></span></div>
 <div class="bar" id="progressbar" role="progressbar" aria-label="讲解进度" aria-valuemin="1" aria-valuemax="4"><i id="progress"></i></div>
 <h2 id="step-title"></h2><div class="layout"><div id="diagram" class="stage" role="img" aria-label="Accounts / Users / Roles · 继承查询 分步状态图"></div><div aria-live="polite"><pre class="output" id="trace"></pre><p class="explain" id="step-text"></p></div></div>
-</details><footer><a href="08-authorization.html">上一题</a> · <a href="10-currency.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
+</details><section class="panel reference-solution" id="reference-solution" aria-labelledby="reference-heading">
+<div class="sticky-title"><h2 id="reference-heading">完整 Java 参考实现</h2><button type="button" id="copy-solution">复制完整代码</button></div>
+<p>下面是可直接放进本题 Solution.java 的完整实现，包含所需的 record、辅助类与方法，覆盖题面列出的全部 Part。</p>
+<div class="controls reference-steps" aria-label="分段读代码"><button type="button" class="reference-step" aria-pressed="false" data-start="9" data-end="20" data-note="先求目标账户与祖先构成的scope，再扫描该用户的分配。TreeSet去重并按字典序返回。">查询有效角色</button><button type="button" class="reference-step" aria-pressed="false" data-start="21" data-end="41" data-note="userOrder记录所有用户第一次出现的顺序；effectiveRoles只收集目标账户有效角色。containsAll实现AND条件，空filter仍要求有效角色非空。">查询用户和角色过滤</button><button type="button" class="reference-step" aria-pressed="false" data-start="42" data-end="55" data-note="查询时向上找祖先，表达的是角色向下继承；不能走到子账户或兄弟账户收集角色。未知账户返回空集合。">只走祖先链</button></div><p class="notice" id="reference-note" aria-live="polite">点击上面的分段按钮，对照高亮代码阅读。</p>
+<pre class="solution-code" aria-label="完整 Java Solution"><code id="solution-code"><span class="code-line" data-line="1">package p09_roles;</span>
+<span class="code-line" data-line="2"></span>
+<span class="code-line" data-line="3">import java.util.*;</span>
+<span class="code-line" data-line="4"></span>
+<span class="code-line" data-line="5">public class Solution {</span>
+<span class="code-line" data-line="6">    public record Account(String id, String parent) {}</span>
+<span class="code-line" data-line="7">    public record Assignment(String user, String account, String role) {}</span>
+<span class="code-line" data-line="8"></span>
+<span class="code-line" data-line="9">    public List&lt;String&gt; getRoles(List&lt;Account&gt; accounts, List&lt;Assignment&gt; assignments,</span>
+<span class="code-line" data-line="10">                                 String user, String account, boolean inherited) {</span>
+<span class="code-line" data-line="11">        Set&lt;String&gt; scope = ancestorScope(accounts, account, inherited);</span>
+<span class="code-line" data-line="12">        Set&lt;String&gt; roles = new TreeSet&lt;&gt;();</span>
+<span class="code-line" data-line="13">        for (Assignment assignment : assignments) {</span>
+<span class="code-line" data-line="14">            if (assignment.user().equals(user) &amp;&amp; scope.contains(assignment.account())) {</span>
+<span class="code-line" data-line="15">                roles.add(assignment.role());</span>
+<span class="code-line" data-line="16">            }</span>
+<span class="code-line" data-line="17">        }</span>
+<span class="code-line" data-line="18">        return new ArrayList&lt;&gt;(roles);</span>
+<span class="code-line" data-line="19">    }</span>
+<span class="code-line" data-line="20"></span>
+<span class="code-line" data-line="21">    public List&lt;String&gt; getUsers(List&lt;Account&gt; accounts, List&lt;Assignment&gt; assignments,</span>
+<span class="code-line" data-line="22">                                 String account, List&lt;String&gt; filter) {</span>
+<span class="code-line" data-line="23">        Set&lt;String&gt; scope = ancestorScope(accounts, account, true);</span>
+<span class="code-line" data-line="24">        Set&lt;String&gt; userOrder = new LinkedHashSet&lt;&gt;();</span>
+<span class="code-line" data-line="25">        Map&lt;String, Set&lt;String&gt;&gt; effectiveRoles = new HashMap&lt;&gt;();</span>
+<span class="code-line" data-line="26">        for (Assignment assignment : assignments) {</span>
+<span class="code-line" data-line="27">            userOrder.add(assignment.user());</span>
+<span class="code-line" data-line="28">            if (scope.contains(assignment.account())) {</span>
+<span class="code-line" data-line="29">                effectiveRoles.computeIfAbsent(assignment.user(), key -&gt; new HashSet&lt;&gt;())</span>
+<span class="code-line" data-line="30">                        .add(assignment.role());</span>
+<span class="code-line" data-line="31">            }</span>
+<span class="code-line" data-line="32">        }</span>
+<span class="code-line" data-line="33">        List&lt;String&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="code-line" data-line="34">        for (String user : userOrder) {</span>
+<span class="code-line" data-line="35">            Set&lt;String&gt; roles = effectiveRoles.getOrDefault(user, Set.of());</span>
+<span class="code-line" data-line="36">            // 空filter仍要求在该账户至少有一个有效角色。</span>
+<span class="code-line" data-line="37">            if (!roles.isEmpty() &amp;&amp; roles.containsAll(filter)) result.add(user);</span>
+<span class="code-line" data-line="38">        }</span>
+<span class="code-line" data-line="39">        return result;</span>
+<span class="code-line" data-line="40">    }</span>
+<span class="code-line" data-line="41"></span>
+<span class="code-line" data-line="42">    private Set&lt;String&gt; ancestorScope(List&lt;Account&gt; accounts, String account, boolean inherited) {</span>
+<span class="code-line" data-line="43">        Map&lt;String, String&gt; parents = new HashMap&lt;&gt;();</span>
+<span class="code-line" data-line="44">        for (Account item : accounts) parents.put(item.id(), item.parent());</span>
+<span class="code-line" data-line="45">        if (!parents.containsKey(account)) return Set.of();</span>
+<span class="code-line" data-line="46">        Set&lt;String&gt; scope = new HashSet&lt;&gt;();</span>
+<span class="code-line" data-line="47">        String cursor = account;</span>
+<span class="code-line" data-line="48">        while (cursor != null) {</span>
+<span class="code-line" data-line="49">            scope.add(cursor);</span>
+<span class="code-line" data-line="50">            if (!inherited) break;</span>
+<span class="code-line" data-line="51">            cursor = parents.get(cursor);</span>
+<span class="code-line" data-line="52">        }</span>
+<span class="code-line" data-line="53">        return scope;</span>
+<span class="code-line" data-line="54">    }</span>
+<span class="code-line" data-line="55">}</span>
+</code></pre>
+<p id="copy-result" role="status"></p><p class="muted"><strong>复杂度：</strong>A个账户、X条分配：getRoles为O(A+X+角色排序)，getUsers为O(A+X+U×F)，U为用户数、F为过滤角色数；O(A+X)空间。</p>
+</section><footer><a href="08-authorization.html">上一题</a> · <a href="10-currency.html">下一题</a><p>来源边界：根据用户提供的题库 Markdown 制作，本地约定已单独列明；未访问或声称核验外部论坛。</p></footer>
 <script id="lesson-data" type="application/json">{"n": 9, "pkg": "p09_roles", "slug": "roles", "title": "Accounts / Users / Roles · 继承查询", "source": "题库包整理稿；空filter示例与向下继承矛盾", "contract": "## 题目与分问\n\n`Account(id,parent)`，root 的 parent 为 null，结构无环，父存在；`Assignment(user,account,role)` 按分配出现顺序。\n\n- P1 `getRoles(accounts, assignments, user, account, false)` 只返回直接角色。\n- P2 最后一个参数为 true 时，同时继承祖先角色（不从孩子或兄弟继承）。\n- P3 `getUsers(..., account, List.of())` 返回在该账户有任一有效角色的用户。\n- P4 filter 非空时，返回拥有 filter 中**所有**角色的用户，可由直接与祖先角色组合满足。\n\n## 本地约定\n\n用户按 assignments 中首次出现的全局顺序输出；角色结果去重后按字典序。空 filter 仍仅限本账户有效用户，不等于所有已知用户：原稿把只在 proj_1 的 usr_3 也列在 wksp_1 空 filter 输出，与向下继承相矛盾，本地不采用该例。未知账户或用户返回空列表。只查询，不改变输入。", "steps": [["账户是一棵树", "r org\n├─ w workspace\n│  └─ p project\n└─ s sibling", "角色只沿树向下继承。"], ["把角色放在分配点", "u1: r/admin\nu2: w/viewer\nu3: p/editor", "用户在p有角色，不意味着在w也有角色。"], ["查询w时看祖先链", "w → r\n有效用户 u1, u2\nu3 不在结果里", "走向祖先收集赋予当前账户的有效角色，语义仍然是权限向下传播。"], ["filter 采用 AND", "filter=[admin,editor]\n候选用户角色集合必须包含两者", "先算每个用户在目标账户的有效角色，再做 containsAll；最后保留全局用户顺序。"]], "refs": "§2B.5", "tests": 8}</script></main></body></html>
