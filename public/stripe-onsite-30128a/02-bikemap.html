@@ -15,7 +15,8 @@
 <a href="index.html">← 全部题目</a>
 <p class="eyebrow">INTEGRATION · 24 帖</p>
 <h1>BikeMap</h1>
-<p class="muted">Integration 里报告最多的题。最近 1197655，2026-11-20。来源：<code>03-integration.md</code>，<code>bike.pdf</code>（1198664 汇编），练习仓库 <code>problems/bikemap</code>。</p>
+<p class="muted">Integration 里报告最多的题。最近 1197655，2026-11-20。练习仓库 <code>src/main/java/com/stripe/practice/bikemap/</code>，对照 <code>NOTES.md</code>。main 为 <code>16b2a66</code>。</p>
+<p class="notice"><strong>原文和重构：</strong>面试 README、Part 2、Part 3，以及 <code>ride-altitude-timestamp-name.json</code>、<code>landmarks.json</code>、<code>staticmap_example.json</code> 是泄漏原文。<code>ride-simple.json</code> 是从完整轨迹抽出的经纬度，泄漏包里的那份是空文件。Part 1 的打印说明、Part 4、Part 5 按面经写成，issue 开头标了 reconstructed。Part 5 不测。</p>
 <nav class="lesson-sections" aria-label="本页内容">
 <a href="#plain">这题在说什么</a>
 <a href="#walkthrough">看动画</a>
@@ -54,9 +55,8 @@
 <h3>Part 1 · 读轨迹，看前十个点</h3>
 <p>1191170 的题意整理：读 <code>ride-simple.json</code>，打印前十个坐标。完整英文题面帖主说没保存。<code>bike.pdf</code> 描述文件：</p>
 <blockquote>文件顶层是 FeatureCollection；本题轨迹位于 features[0] 的 geometry 中，类型为 LineString，坐标数组位于 features[0]["geometry"]["coordinates"]。<br>GeoJSON 坐标顺序是 [longitude, latitude]，即经度在前、纬度在后。</blockquote>
-<p>汇编说本地文件有 495 个坐标，所以 494 段。第一个点是 <code>[-122.2851, 47.55126]</code>，换成地图请求就是 <code>{"lat": 47.55126, "lon": -122.2851}</code>。</p>
-<p><strong>练习文件 <code>ride-practice.json</code> 是重构的。</strong> 25 个点，不是 495。第 0 点用了上面那个坐标，后面每步 0.01 度，方便看第 3、4 问。第三个数当海拔（10、11、13…）。GeoJSON 允许第三个数；拿它当海拔是假设，和 1193308 比较 <code>landmark["altitude"]</code> 与 <code>path["altitude"]</code> 对得上。原文件 <code>ride-altitude-timestamp-name.json</code> 不在上传里。</p>
-<p>面试打印前十个。练习的 <code>read</code> 返回全部点，测试对 <code>subList(0, 10)</code> 做断言。</p>
+<p>泄漏的 <code>ride-altitude-timestamp-name.json</code> 就是这个形状：495 个坐标，所以 494 段。第一个点是 <code>[-122.2851, 47.55126, 64.7, "2019-08-28T21:34:23Z", "start-point"]</code>。第三个数是海拔，第四个是 ISO-8601 时间，第五个是名字。最后一个点的名字是 <code>stripe-seattle</code>。派生出的 <code>ride-simple.json</code> 只留 <code>[-122.2851, 47.55126]</code>，地图请求写成 <code>{"lat": 47.55126, "lon": -122.2851}</code>。</p>
+<p>Part 1 的 issue 标了 reconstructed：读 <code>ride-simple.json</code>，打印前十个坐标。完整英文题面 1191170 说没保存。<code>RideReader.read</code> 返回全部点；有第三个数就留下当海拔，简单文件没有第三个数，海拔是 null。Part 4 改读带海拔的那份。测试检查返回列表的前十个。</p>
 
 <h3>Part 2 · POST 一张没有线和点的图，存 PNG</h3>
 <p>1191170 写成题目原文：</p>
@@ -76,17 +76,18 @@
 <blockquote>Plot the following Markers on the map:<br>The first coordinate: a "white" marker labeled Start.<br>The last coordinate: a "blue" marker labeled Stripe.<br>Plot a series of contiguous Paths on the map:<br>Draw a "blue" path through the first ten line segments between the coordinates.<br>Draw a "brown" path through the second ten line segments between the coordinates.<br>Continue alternating blue and brown until you've used all the coordinates.</blockquote>
 <p>1193308 点出用词：</p>
 <blockquote>第三问要求paths在蓝色和棕色之间切换，但他原文用的是"segment"而不是"node"，所以其实是要求前一段的path和后一段的path之间应该需要连上的</blockquote>
-<p><strong>十段线需要十一个点。</strong> 下一条 path 的第一个点就是上一条的最后一个点，线才不会断开。剩下不足十段也要画。25 个点的练习轨迹：</p>
+<p><strong>十段线需要十一个点。</strong> 下一条 path 的第一个点就是上一条的最后一个点，线才不会断开。剩下不足十段也要画。这份 495 点的轨迹（下标 0 到 494）有 50 条 path：</p>
 <table>
-<thead><tr><th>Path</th><th>颜色</th><th>下标</th></tr></thead>
+<thead><tr><th>Path</th><th>颜色</th><th>下标</th><th>点数</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>blue</td><td>0 到 10</td></tr>
-<tr><td>2</td><td>brown</td><td>10 到 20</td></tr>
-<tr><td>3</td><td>blue</td><td>20 到 24</td></tr>
+<tr><td>1</td><td>blue</td><td>0 到 10</td><td>11</td></tr>
+<tr><td>2</td><td>brown</td><td>10 到 20</td><td>11</td></tr>
+<tr><td>49</td><td>blue</td><td>480 到 490</td><td>11</td></tr>
+<tr><td>50</td><td>brown</td><td>490 到 494</td><td>5，尾巴</td></tr>
 </tbody>
 </table>
 <p>如果误做成每 10 个点一条、互不重叠，下标会是 0–9、10–19、20–24，点 10 和点 20 只属于后一条，地图上会断开。</p>
-<p>字段名来自 <code>bike.pdf</code> 的 “Part 3 的请求结构与边界”：marker 有 <code>color</code>、<code>label</code>、<code>coord</code>（里面 <code>lat</code> / <code>lon</code>）；path 有 <code>color</code> 和 <code>positions</code>。汇编里有一段 Python，用 <code>positions[i:i+11]</code>、步长 10。那段被标成摘录，不是面试提交记录。练习采用这个形状，因为它是材料里唯一具体的 schema，也对得上英文题面。center、宽、高、zoom 与 Part 2 相同。面试存 <code>bikemap3.png</code>。</p>
+<p>marker 和 path 的字段就是泄漏的 <code>staticmap_example.json</code>：marker 有 <code>color</code>、<code>label</code>、<code>coord</code>（<code>lat</code> / <code>lon</code>）；path 有 <code>color</code> 和 <code>positions</code>。<code>bike.pdf</code> 描述了同一组字段，并有一段 <code>positions[i:i+11]</code>、步长 10 的 Python，那里标的是摘录，不是面试提交。center、宽、高、zoom 与 Part 2 相同。面试存 <code>bikemap3.png</code>。</p>
 
 <h3>Part 4 · 地标和轨迹上最近的点</h3>
 <p>三份一手描述对不上：</p>
@@ -103,9 +104,9 @@
 <li>距离是球面 haversine，半径 6371 km。<strong>半径是重构的。</strong> 1193894 只说了 haversine。1193308 说仓库提供了 <code>getdistance</code>，不是让你自己写公式。距离相同取更早的下标，这也是重构的。</li>
 <li>连线是一条两个点的 path：先地标，再轨迹点。顺序是重构的。</li>
 <li>连线颜色，以及这两个额外 marker 的颜色：地标海拔严格更高为红，否则绿。</li>
-<li>标签：地标用它的 <code>name</code>，轨迹点用 <code>"nearest " + name</code>。1162397 只说两边都要标，没给文字。</li>
+<li>标签：地标用它的 <code>place</code>，轨迹点用 <code>"nearest " + place</code>。1162397 只说两边都要标，没给文字，所以标签文字是重构的。</li>
 <li>Part 3 的起点终点和骑行 path 留在请求里。地标和连线接在后面。</li>
-<li><code>landmarks-practice.json</code> 是重构的。报告没写经纬度的键名。练习用 <code>name</code>、<code>latitude</code>、<code>longitude</code>、<code>altitude</code>。“Landmark High” 靠近下标 3 且更高，连线为红。“Landmark Low” 靠近下标 15 且更低，连线为绿。</li>
+<li>泄漏的 <code>landmarks.json</code> 是一个对象，里面有 <code>landmarks</code> 数组。九个地点，键是 <code>place</code>、<code>latitude</code>、<code>longitude</code>、<code>altitude</code>。以前猜的 <code>name</code> 键不再用。例如第一项是 Dearborn Park Pickleball and Tennis Court，海拔 73.0。骑行海拔是完整轨迹坐标的第三个数，第一点是 64.7。这不再是对 GeoJSON 的猜测，文件里就是这样存的。</li>
 </ul>
 
 <h3>Part 5 · 有人提到，练习不测</h3>
@@ -119,7 +120,7 @@
 <ol>
 <li>读文档再写。先确认 URL、坐标顺序、响应是不是图片字节。</li>
 <li>说出来：“GeoJSON 是经度在前。我转成 lat/lon 再放进请求，避免地图偏到别处。”</li>
-<li>Part 3 说出来：“原文是 segment。十段要十一个点，下一条从上一末点开始，否则线是断的。”然后用 25 个点的小例子数一遍 0–10、10–20、20–24。</li>
+<li>Part 3 说出来：“原文是 segment。十段要十一个点，下一条从上一末点开始，否则线是断的。”495 个点是 50 条：0–10 蓝，10–20 棕，直到 480–490 蓝，尾巴 490–494 棕。</li>
 <li>Part 4 先问颜色和距离函数是不是材料里已经有。1193308 的 <code>getdistance</code> 和 1193894 的 “自己用 haversine” 不是同一件事。没问就按文档里现成的函数。</li>
 <li>Java 会比 Python 啰嗦。先让 Part 2 的 POST 和写文件跑通，再加 marker。报告里面试官接受做到第 3 问。</li>
 </ol>
@@ -240,7 +241,7 @@ public final class StaticMapClient {
 <div class="reference-steps">
 <button type="button" class="reference-step" data-start="7" data-end="9" data-note="Part 2 只有 center、width、height、zoom。markers 和 paths 传 null，序列化时省略，请求体就保持报告里那四个字段。">Part 2 只有 center、width、height、zoom</button>
 <button type="button" class="reference-step" data-start="11" data-end="18" data-note="Part 3：同一组地图参数，加上起点终点和骑行 path。">Part 3：同一组地图参数</button>
-<button type="button" class="reference-step" data-start="21" data-end="39" data-note="Part 4：先保留 Part 3 的 marker 和 path，再为每个地标追加两个 marker 和一条两节点的 path。颜色只看海拔谁更高。">Part 4：先保留 Part 3 的 marker 和 path</button>
+<button type="button" class="reference-step" data-start="21" data-end="39" data-note="Part 4：先保留 Part 3 的 marker 和 path，再为每个地标追加两个 marker 和一条两节点的 path。标签用 place。颜色只看海拔谁更高。">Part 4：先保留 Part 3 的 marker 和 path</button>
 <button type="button" class="reference-step" data-start="45" data-end="54" data-note="第一个点白色 Start，最后一个点蓝色 Stripe。坐标用纬度、经度，不再用 GeoJSON 的顺序。">第一个点白色 Start</button>
 <button type="button" class="reference-step" data-start="60" data-end="75" data-note="start 每次加 10，但每条 path 取到 start+11，也就是十段、十一个点。下一条从同一个边界点再开始。最后一段用 size 截断，所以 20 到 24 仍会画出来。偶数条蓝，奇数条棕。">start 每次加 10</button>
 <button type="button" class="reference-step" data-start="78" data-end="91" data-note="最近的轨迹点。距离更小才替换，相等保持更早的下标。半径在下一函数里。">最近的轨迹点</button>
@@ -279,8 +280,8 @@ public final class MapRequests {
       String color = landmark.altitude() &gt; point.altitude() ? &quot;red&quot; : &quot;green&quot;;
       MapCenter landmarkCoord = new MapCenter(landmark.latitude(), landmark.longitude());
       MapCenter pointCoord = new MapCenter(point.latitude(), point.longitude());
-      markers.add(new MapMarker(color, landmark.name(), landmarkCoord));
-      markers.add(new MapMarker(color, &quot;nearest &quot; + landmark.name(), pointCoord));
+      markers.add(new MapMarker(color, landmark.place(), landmarkCoord));
+      markers.add(new MapMarker(color, &quot;nearest &quot; + landmark.place(), pointCoord));
       paths.add(new MapPath(color, List.of(landmarkCoord, pointCoord)));
     }
     return new MapPayload(
@@ -357,22 +358,42 @@ public final class MapRequests {
 <div class="sticky-title"><h2>Part 4 · LandmarkReader.java</h2><button type="button" class="copy-solution">复制这段</button></div>
 <p class="copy-result" aria-live="polite"></p>
 <div class="reference-steps">
-<button type="button" class="reference-step" data-start="12" data-end="14" data-note="把 JSON 数组读成 Landmark 列表。键名 name、latitude、longitude、altitude 是练习文件的假设，报告没写键名。">把 JSON 数组读成 Landmark 列表</button>
+<button type="button" class="reference-step" data-start="12" data-end="31" data-note="landmarks.json 是对象，地标在 landmarks 数组里。每项要有 place、latitude、longitude、altitude。place 是泄漏文件的键，不再猜 name。">读 landmarks 数组，键是 place</button>
 </div>
 <p class="reference-note">点上面的按钮，看这一段在做什么。</p>
 <pre class="solution-code"><code>package com.stripe.practice.bikemap;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
+/** Reads {@code landmarks.json}: an object whose {@code landmarks} array uses the {@code place} key. */
 public final class LandmarkReader {
   private final ObjectMapper mapper = new ObjectMapper();
 
   public List&lt;Landmark&gt; read(Path json) throws IOException {
-    return mapper.readValue(json.toFile(), new TypeReference&lt;List&lt;Landmark&gt;&gt;() {});
+    JsonNode landmarks = mapper.readTree(json.toFile()).path("landmarks");
+    if (!landmarks.isArray()) {
+      throw new IOException("Expected a landmarks array in " + json);
+    }
+    List&lt;Landmark&gt; result = new ArrayList&lt;&gt;();
+    for (JsonNode node : landmarks) {
+      if (!node.hasNonNull("place")
+          || !node.hasNonNull("latitude")
+          || !node.hasNonNull("longitude")
+          || !node.hasNonNull("altitude")) {
+        throw new IOException("Each landmark needs place, latitude, longitude, and altitude");
+      }
+      result.add(new Landmark(
+          node.get("place").asText(),
+          node.get("latitude").asDouble(),
+          node.get("longitude").asDouble(),
+          node.get("altitude").asDouble()));
+    }
+    return result;
   }
 }
 </code></pre>
@@ -381,6 +402,6 @@ public final class LandmarkReader {
 
 <footer><a href="01-transaction-rules.html">← 规则解析</a> · <a href="index.html">全部题目</a> · 下一题 <a href="03-request-replay.html">Request Replay</a></footer>
 </main>
-<script id="lesson-data" type="application/json">{"slug":"bikemap","steps":[["读 FeatureCollection","features[0].geometry.coordinates","顶层不是一串坐标。轨迹在第一个 feature 的 LineString 里。报告里的文件有 495 个点；练习用 25 个点代替，第 0 点仍是 [-122.2851, 47.55126]。"],["经度在前，请求里纬度在前","[-122.2851, 47.55126] → {\"lat\": 47.55126, \"lon\": -122.2851}","GeoJSON 的顺序和 static map 的 lat/lon 相反。对调之后地图才会落在报告里的那一带。"],["先 POST 四个字段","center 47.579,-122.31 · 400×600 · zoom 13","Part 2 没有 marker，没有 path。正文是 JSON。"],["响应是图片字节","保存 bikemap2.png，不要当 JSON 解析","Python 报告里的坑是 response.json()。Java 用字节数组写文件。非 2xx 不要存。"],["十段线，十一个点","蓝 0–10，棕 10–20，蓝 20–24","下一条的起点是上一条的终点，线才连着。25 个点的尾巴不足十段，仍然要画。"],["地标连到最近的轨迹点","海拔更高为红，否则为绿","这是 1193308 的颜色规则。1162397 只说要标最近的点。速度是 Part 5，没有公式，练习不测。"]]}</script>
+<script id="lesson-data" type="application/json">{"slug":"bikemap","steps":[["读 FeatureCollection","495 个点，第一点 [-122.2851, 47.55126, 64.7, 时间, start-point]","完整文件还有海拔、ISO-8601 时间和名字。ride-simple.json 只留经纬度，因为泄漏的简单文件是空的，这一份是抽出来的。"],["经度在前，请求里纬度在前","[-122.2851, 47.55126] → {\"lat\": 47.55126, \"lon\": -122.2851}","GeoJSON 的顺序和 static map 的 lat/lon 相反。对调之后地图才会落在西雅图那一带。"],["先 POST 四个字段","center 47.579,-122.31 · 400×600 · zoom 13","Part 2 的正文是泄漏题面里的那四个字段。没有 marker，没有 path。"],["响应是图片字节","保存 bikemap2.png，不要当 JSON 解析","Python 报告里的坑是 response.json()。Java 用字节数组写文件。非 2xx 不要存。"],["五十条 path，尾巴仍要画","蓝 0–10，棕 10–20，…，蓝 480–490，棕 490–494","十段是十一个点。下一条从上一条的终点开始。第 50 条只有 5 个点。"],["地标用 place，颜色看海拔","九个地点。地标更高为红，否则为绿","landmarks.json 的键是 place，不是 name。最近点和连线颜色是面经里的规则，半径 6371 km 是重构的。Part 5 算速度，没有公式，不测。"]]}</script>
 </body>
 </html>

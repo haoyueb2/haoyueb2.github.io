@@ -13,7 +13,8 @@
 <a href="index.html">← 全部题目</a>
 <p class="eyebrow">没有仓库，或只有几句</p>
 <h1>只记下材料里有的句子。</h1>
-<p class="muted">这些题没有可运行的练习，也没有完整题面。下面不补 CSV、不补失败栈、不编测试名。Bug Squash 的做法和 <a href="05-snakeyaml.html">SnakeYAML</a> 那一页的循环相同：跑测试，说出假设，验证或推翻。官方不要求修完。</p>
+<p class="muted">这些题没有可运行的练习，也没有完整题面。笔记现在在 <code>src/main/java/com/stripe/practice/&lt;名字&gt;/README.md</code>。泄漏包里有的 Python zip 没有放进仓库。下面不补 CSV、不补失败栈、不编测试名。Bug Squash 的做法和 <a href="05-snakeyaml.html">SnakeYAML</a> 那一页的循环相同：跑测试，说出假设，验证或推翻。官方不要求修完。对照的是练习仓库 main <code>16b2a66</code>。</p>
+<p class="notice"><strong>原文和重构：</strong>这一页只有报告里的句子。Mako、Requests、Colander、jackson-core、typescriptify、Refit、自建 HTTP 库都没有代码树。Review assignment 和传闻中的 Integration 新题也没有足够题面，不能写成测试。</p>
 </header>
 
 <div class="panel">
@@ -23,7 +24,7 @@
 <section class="panel" id="mako">
 <h2>Mako · Bug Squash · Python · 15 帖</h2>
 <p>大约 2025-07 到 2026-10。索引里的帖：1193308 的评论、1181733、1179039、1176481、1175916、1170993、1165278、1162397、1161623、1161586、1161500、1161351、1158842、1156905，以及 1137391（评论区有人质疑那不是真面经）。全部 Python。2026-09 之后的一手报告更多转向 Requests 和 Colander。</p>
-<p>上传里没有仓库。准备笔记说另一台机器上有 2024-10-16 的 <code>mako-bugsquash-master</code>。克隆 <a href="https://github.com/sqlalchemy/mako">sqlalchemy/mako</a> 不会复现面试的失败，只能用来熟悉包和调试器。</p>
+<p>泄漏包里有 Mako 的 Python zip，仓库没有把它放进来。克隆 <a href="https://github.com/sqlalchemy/mako">sqlalchemy/mako</a> 不会复现面试的失败，只能用来熟悉包和调试器。</p>
 <p>1162397：Python 3.9 有版本错误，3.10 没有。1161351 因为 Python 版本接不上调试器，改用打印。1176481 和 1175916 都说调试器要在进轮之前就好，面试官不帮忙修环境。</p>
 <p>做到哪：</p>
 <ul>
@@ -48,7 +49,7 @@
 <section class="panel" id="requests">
 <h2>Requests · HTTP 307 · Python · 5 帖</h2>
 <p>1195975 评论 WHQCA（2026-11，“debug requests 勉强做完”）、1191170（2026-09-29，这轮没过）、1190588（2026-09-24，这轮没过）、1179752（2026-06-10，“都做出来了”）、1179292（2026-06-06，lean no，并附了仓库）。1170872 写的是另一个自建客户端，单独记在下面，不计入这 5 帖。</p>
-<p>上传里没有树。准备笔记描述过 <code>requests-master.zip</code>（requests 2.11.1）和 1179292 的 <code>gdrive-requests.zip</code>，在另一台机器上。今天的 master 已经包含后来多年的修复，跑 master 看不到这道题的失败。tag <code>v2.11.1</code> 存在，那也是没被面试改过的上游。1193308 的作者说旧树的依赖在较新的 Python 上不高兴，建议新的 virtualenv。1190588 因为 VS Code 调试器接不上而失去这轮，事后认为是包冲突。</p>
+<p>泄漏包里有 requests 2.11.1，仓库没有把它放进来。今天的 master 已经包含后来多年的修复，跑 master 看不到这道题的失败。tag <code>v2.11.1</code> 存在，那也是没被面试改过的上游。1193308 的作者说旧树的依赖在较新的 Python 上不高兴，建议新的 virtualenv。1190588 因为 VS Code 调试器接不上而失去这轮，事后认为是包冲突。</p>
 <p>1191170 自己写的任务：</p>
 <blockquote>在 Python requests 仓库中排查 POST 请求经过 HTTP 307 重定向时的请求体重发问题，使下面三个测试通过。307 重定向后，需要继续使用 POST，并发送与第一次请求相同的 body 内容。</blockquote>
 <p>测试名：</p>
@@ -64,7 +65,7 @@
 <section class="panel" id="colander">
 <h2>Colander · Python · 5 帖</h2>
 <p>都在 2026，多数是 new grad：1196926（2026-11-14，“一个colander一个rule parser”）、1196879（2026-11-13，“debug colander 3/3”）、1195975（2026-11-06，“做了3个colander”，offer）、1193894（2026-10-22，“Could do 2.5/3 bugs - Hire”）、1176436（2026-05-12，L2，“solved 1 of 3 problems”）。</p>
-<p>上传里没有树。索引指向另一台机器上 2026-08-21 的 <code>colander-bugsquash-main.zip</code>，里面有 <code>tests/test_colander.py</code>。上游是 <a href="https://github.com/Pylons/colander">Pylons/colander</a>，一个 Python 校验库。上游通过不等于面试 bug 还在。</p>
+<p>泄漏包里有 Colander 的 Python zip，仓库没有把它放进来。上游是 <a href="https://github.com/Pylons/colander">Pylons/colander</a>，一个 Python 校验库。上游通过不等于面试 bug 还在。</p>
 <p>1176436：</p>
 <blockquote>Bug Smash Round - (The issues were explained clearly and exact failing test cases with cmd were mentioned in the ques)<br>This project is based on a Python validation library (Colander). Multiple validators will run together, and their errors will be aggregated into a structured dictionary using 'asdict()'.</blockquote>
 <p>三个 issue 标题，没有抄 “Fix …” 那几行：</p>
