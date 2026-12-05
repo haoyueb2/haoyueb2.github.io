@@ -27,11 +27,11 @@ function setup() {
       <circle class="map-dot" id="dot3" cx="284" cy="48" r="7"/>
       <text class="map-label" x="8" y="172">0 Start</text>
       <text class="map-label" x="92" y="58">10</text>
-      <text class="map-label" x="186" y="154">20</text>
-      <text class="map-label" x="248" y="40">24 Stripe</text>
+      <text class="map-label" x="168" y="154">490</text>
+      <text class="map-label" x="236" y="40">494 Stripe</text>
       <circle id="lm" cx="70" cy="40" r="6" fill="#e11d48" visibility="hidden"/>
       <line id="link" x1="70" y1="40" x2="36" y2="150" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3" visibility="hidden"/>
-    </svg><p class="muted">图上的折线是 25 个点里的分界：0、10、20、24。蓝段和棕段在 10、20 上接上。</p>`;
+    </svg><p class="muted">折线只画出分界，不是按比例。495 个点、50 条 path：蓝 0–10，棕 10–20，一直交替到蓝 480–490，棕色尾巴 490–494。相邻两条在 10、20、…、490 上接上。</p>`;
   } else if (data.slug === "reconciliation") {
     html = `<div class="file-row" id="files"></div><div class="flow" id="banks"></div><pre class="output" id="report-preview"></pre>`;
   } else if (data.slug === "bugsquash") {
@@ -46,45 +46,45 @@ function mark(id, cls = "active") {
 }
 
 function drawRules() {
-  const main = ["BLOCK", "IF", "country", "=", '"RU"', "OR", "(", "country", "=", '"US"', "AND", "trusted_partner", ")"];
+  const main = ["BLOCK", "IF", "country", "=", '"RU"', "OR", "country", "=", '"US"', "AND", "amount", ">", "1000"];
+  const paren = ["BLOCK", "IF", "(", "country", "=", '"RU"', "OR", "country", "=", '"US"', ")", "AND", "amount", ">", "1000"];
   const literal = ["BLOCK", "IF", "merchant", "=", '"Tom and Jerry"'];
-  const useLiteral = current === 2;
-  const words = useLiteral ? literal : main;
-  $("rule-raw").textContent = useLiteral
+  const words = current === 4 ? literal : current === 5 ? paren : main;
+  $("rule-raw").textContent = current === 4
     ? '另外一条：BLOCK IF merchant = "Tom and Jerry"'
-    : 'BLOCK IF country = "RU" OR (country = "US" AND trusted_partner)';
+    : current === 5
+      ? 'BLOCK IF (country = "RU" OR country = "US") AND amount > 1000'
+      : 'BLOCK IF country = "RU" OR country = "US" AND amount > 1000';
   $("tokens").innerHTML = words.map((word, i) => token("tk" + i, word, word.startsWith('"') ? " string" : "")).join("");
   const expr = $("expr");
   const verdict = $("verdict");
   verdict.className = "verdict";
   if (current === 0) {
-    expr.textContent = "还是一整句。下一步按空白、引号和括号切开，引号里的字先不当运算符。";
+    expr.textContent = "题面里的一句。字段在运算符左边，右边是引号字符串或数字。先整句看，再切开。";
     verdict.textContent = "";
     mark("tk0");
   } else if (current === 1) {
     for (let i = 0; i < words.length; i++) mark("tk" + i, i < 2 ? "done" : "active");
-    expr.textContent = "BLOCK / IF 是动作和引导词。后面每个 country、=、引号字符串、OR、括号、AND 各是一个 token。";
-    verdict.textContent = "动作先记下，等条件算完再决定要不要用它。";
+    expr.textContent = "BLOCK 和 IF 是动作和引导词。amount、>、1000 各是一个 token。1000 是数字，不是字符串。";
+    verdict.textContent = "解析规则和拿交易去算，分成两步。题面要求这两件事分开。";
   } else if (current === 2) {
-    for (let i = 0; i < words.length; i++) mark("tk" + i, i === 4 ? "active" : "done");
-    expr.textContent = '"Tom and Jerry" 是一个 STRING。里面的 and 不会被切成运算符。只有引号外面的 AND / OR 才是连接词。';
-    verdict.textContent = "merchant 等于 Tom and Jerry 才命中。merchant 等于 Tom 不命中。";
+    for (let i = 0; i < words.length; i++) mark("tk" + i, i >= 10 ? "active" : "done");
+    expr.innerHTML = "amount &gt; 1000<br>1000 → 假，规则不命中<br>1001 → 真<br>1500 → 真<br>字符串用同一套运算符，按字典序：name &gt; \"m\" 时 zebra 为真，apple 为假。";
+    verdict.textContent = "比较的是字段的值。等号两边对调不在泄漏的题面里，这套测试不接受。";
   } else if (current === 3) {
-    for (let i = 0; i < words.length; i++) mark("tk" + i, "done");
-    expr.innerHTML = "Part 2 从左到右，先不管括号：<br>((country = RU) OR (country = US)) AND trusted_partner<br>= (true OR false) AND false<br>= false";
-    verdict.classList.add("accept");
-    verdict.textContent = "条件为假，这条规则不命中。没有别的规则时，默认 ACCEPT。";
-  } else if (current === 4) {
-    [0, 1, 2, 3, 4, 5].forEach((i) => mark("tk" + i, "done"));
-    for (let i = 6; i <= 12; i++) mark("tk" + i, "active");
-    expr.innerHTML = "Part 3 括号先算里面：<br>(country = RU) OR ( (country = US) AND trusted_partner )<br>= true OR (false AND false)<br>= true";
-    verdict.classList.add("block");
-    verdict.textContent = "条件为真，第一条命中，结果是 BLOCK。";
-  } else {
     for (let i = 0; i < words.length; i++) mark("tk" + i, i >= 9 ? "active" : "done");
-    expr.innerHTML = "另一种读法（Part 4，AND 比 OR 紧），同一句没有括号：<br>(country = RU) OR ( (country = US) AND trusted_partner )<br>= true";
+    expr.innerHTML = "AND 比 OR 紧，没有括号时：<br>country = RU &nbsp; OR &nbsp; (country = US AND amount &gt; 1000)<br>RU 且 amount 0 → 真 OR 假 → BLOCK<br>US 且 amount 50 → 假 OR 假 → 不命中，ACCEPT<br>US 且 amount 2000 → 假 OR 真 → BLOCK";
     verdict.classList.add("block");
-    verdict.textContent = "这是另一份报告里的优先级，不是 Part 1–3 的默认。同一笔交易会变成 BLOCK。";
+    verdict.textContent = "这是泄漏题面的 Part 2，不是从左到右。RU 已经让 OR 成立，不用再看金额。";
+  } else if (current === 4) {
+    for (let i = 0; i < words.length; i++) mark("tk" + i, i === 4 ? "active" : "done");
+    expr.textContent = '"Tom and Jerry" 是一个字符串。里面的 and 不会变成运算符。关键字大小写不敏感，字段和引号里的值敏感。';
+    verdict.textContent = "merchant 等于 Tom and Jerry 才 BLOCK。等于 Tom 则不命中。";
+  } else {
+    for (let i = 0; i < words.length; i++) mark("tk" + i, i <= 10 ? "active" : "done");
+    expr.innerHTML = "括号盖过 AND 优先。同一笔 RU、amount 0：<br>(country = RU OR country = US) AND amount &gt; 1000<br>= 真 AND 假 → 不命中，ACCEPT";
+    verdict.classList.add("accept");
+    verdict.textContent = "Part 3 是面经里的括号，泄漏题面写到 Part 2 为止。没有第四问去切换优先级。";
   }
 }
 

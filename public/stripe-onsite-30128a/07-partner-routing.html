@@ -14,7 +14,8 @@
 <a href="index.html">← 全部题目</a>
 <p class="eyebrow">低置信 · 1 帖 · 轮次没确认</p>
 <h1>Payment partner routing</h1>
-<p class="muted">1198233，2026-11-25。标题写 “Stripe - AI enabled round”，tag 是在线笔试。评论问 “lz 這是在 VO 的輪次嗎？”，没有回答。另一位评论者 ELWWL 说自己遇到同一题。不要把它当成和规则解析器一样稳的 AI 轮题目。</p>
+<p class="muted">1198233，2026-11-25。标题写 “Stripe - AI enabled round”，tag 是在线笔试。评论问 “lz 這是在 VO 的輪次嗎？”，没有回答。另一位评论者 ELWWL 说自己遇到同一题。练习仓库 <code>src/main/java/com/stripe/practice/routing/</code>。main 为 <code>16b2a66</code>。</p>
+<p class="notice"><strong>原文和重构：</strong>没有泄漏题面。README、两问和测试全是按这一帖重构的。不要把它当成和规则解析器一样稳的 AI 轮题目。</p>
 <nav class="lesson-sections" aria-label="本页内容">
 <a href="#plain">帖子里有什么</a>
 <a href="#parts">两轮，以及假设</a>
@@ -72,7 +73,7 @@ Route based on percentages - 70% load of USD in US should go to chase,<br>
 
 <details id="code">
 <summary>参考 Java · 上面的假设都写进了实现</summary>
-<p class="source"><code>solutions/.../routing/PartnerRouter.java</code>。如果面试真的是这一题，以当天 markdown 为准，这些抛异常和打分公式都要重新问。</p>
+<p class="source"><code>solutions/src/main/java/com/stripe/practice/routing/PartnerRouter.java</code>。如果面试真的是这一题，以当天 markdown 为准，这些抛异常和打分公式都要重新问。跑法：<code>mvn test -Dgroups=routing-part1</code> 或 <code>routing-part2</code>，参考实现加 <code>-Psolutions</code>。</p>
 
 <section class="panel reference-solution">
 <div class="sticky-title"><h2>PartnerRouter.java</h2><button type="button" class="copy-solution">复制这段</button></div>

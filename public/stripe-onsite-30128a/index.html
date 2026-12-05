@@ -62,7 +62,7 @@
 <td>Integration</td>
 <td>24</td>
 <td>2026-11-20</td>
-<td>GeoJSON 到 static map PNG。Java 报告多停在大约 3 问。</td>
+<td>泄漏的 README 和 495 点轨迹。Java 报告多停在大约 3 问。Part 5 不测。</td>
 </tr>
 <tr>
 <td><span class="tag">必练</span></td>
@@ -70,7 +70,7 @@
 <td>AI-Enabled</td>
 <td>15</td>
 <td>2026-11-26</td>
-<td>2026-05 起写了题名的 AI 轮几乎都是它。Part 3 之后各帖不一致。</td>
+<td>泄漏题面是 Part 1–2：数字比较，AND 比 OR 紧。括号是重构的。</td>
 </tr>
 <tr>
 <td><span class="tag">必练</span></td>
@@ -86,7 +86,7 @@
 <td>Integration</td>
 <td>6</td>
 <td>2026-11-26</td>
-<td>重放请求，只比 status code，后面替换 id。Java 帖遇到 403。</td>
+<td>泄漏日志。Part 1 示例码 200、200、402。替换 id 是重构的。Java 帖遇到 403。</td>
 </tr>
 <tr>
 <td><span class="tag">主练</span></td>
@@ -94,7 +94,7 @@
 <td>Integration</td>
 <td>5（+1 大概率）</td>
 <td>2026-11-14</td>
-<td>清分文件和银行流水。不是 Team Screen 的 invoice matching。</td>
+<td>issue 原文和 10 个 fixture。不是 Team Screen 的 invoice matching。<code>clearing_file_03.txt</code> 仍是重构的。</td>
 </tr>
 <tr>
 <td><span class="tag">了解</span></td>
@@ -102,7 +102,7 @@
 <td>Bug Squash · Java</td>
 <td>1，加官方示例</td>
 <td>2026-08-19</td>
-<td>brief 里的样例。练习仓库是缩小版，不是完整 Moshi。</td>
+<td>brief 里的样例。泄漏快照因 JsonScope.java 为空而编译不过，练习仍是缩小版。</td>
 </tr>
 <tr>
 <td><span class="tag">了解</span></td>
@@ -118,7 +118,7 @@
 <td>轮次未确认</td>
 <td>1</td>
 <td>2026-11-25</td>
-<td>帖子 tag 是在线笔试。有人问是不是 VO，没有回答。</td>
+<td>没有原始题面，整题是重构。帖子 tag 是在线笔试，有人问是不是 VO，没有回答。</td>
 </tr>
 <tr>
 <td><span class="tag low">Python</span></td>
@@ -189,10 +189,10 @@
 </div>
 
 <div class="grid">
-<a class="card" href="02-bikemap.html"><span class="tag">必练</span><br><span class="num">INTEGRATION · 24</span><strong>BikeMap</strong><p>坐标顺序、共享端点的 path、PNG 字节</p></a>
-<a class="card" href="01-transaction-rules.html"><span class="tag">必练</span><br><span class="num">AI · 15</span><strong>Transaction Rule Parser</strong><p>第一条命中、AND/OR、括号</p></a>
+<a class="card" href="02-bikemap.html"><span class="tag">必练</span><br><span class="num">INTEGRATION · 24</span><strong>BikeMap</strong><p>495 点，50 条 path，尾巴 490–494</p></a>
+<a class="card" href="01-transaction-rules.html"><span class="tag">必练</span><br><span class="num">AI · 15</span><strong>Transaction Rule Parser</strong><p>数字比较，AND 比 OR 紧，括号是后加的</p></a>
 <a class="card" href="05-snakeyaml.html"><span class="tag">必练 · Java</span><br><span class="num">BUG SQUASH · 3</span><strong>SnakeYAML</strong><p>先讲假设，再点开修复</p></a>
-<a class="card" href="03-request-replay.html"><span class="tag">主练</span><br><span class="num">INTEGRATION · 6</span><strong>Request Replay</strong><p>只比状态码，再替换 id</p></a>
+<a class="card" href="03-request-replay.html"><span class="tag">主练</span><br><span class="num">INTEGRATION · 6</span><strong>Request Replay</strong><p>示例码 200、200、402，再替换 id</p></a>
 <a class="card" href="04-reconciliation.html"><span class="tag">主练</span><br><span class="num">INTEGRATION · 5</span><strong>清分对账</strong><p>文件整段进银行行，争议扣在下一笔</p></a>
 <a class="card" href="06-moshi.html"><span class="tag">了解</span><br><span class="num">BUG SQUASH · 官方示例</span><strong>Moshi JSONPath</strong><p>数组下标有时是错的</p></a>
 <a class="card" href="07-partner-routing.html"><span class="tag warn">低置信</span><br><span class="num">轮次未确认 · 1</span><strong>Partner routing</strong><p>round-robin，然后百分比</p></a>
@@ -203,9 +203,9 @@
 <details>
 <summary>材料缺口，避免把缺口当成事实</summary>
 <ul>
-<li>AI 轮：默认结果是 accept 还是 DENY，Part 2 有没有优先级，Part 3 之后的原题，可选模型，都没有统一原文。练习按 1191170：默认 accept，Part 2 从左到右不考虑优先级，Part 3 加括号。AND 优先放在单独的 Part 4，并标明那是另一种读法。</li>
-<li>BikeMap：Part 4 有地标，也有一条没署名的 “altitude local max”。Part 5 被说成算速度，没有公式和颜色。练习只测到 Part 4 的地标读法。</li>
-<li>Request Replay：5 条还是 6 条，2 问还是 3 问。练习按 6 条、2 个方法。</li>
+<li>AI 轮：泄漏题面是数字和字符串比较，AND 比 OR 紧，写到 Part 2。默认 ACCEPT 来自 1191170，不是那份题面。IUJLP 说不考虑优先级，练习不采用。Part 3 括号是重构的。没有第四问切换优先级。</li>
+<li>BikeMap：Part 4 有地标，也有一条没署名的 “altitude local max”。Part 5 被说成算速度，没有公式和颜色，不测。<code>ride-simple.json</code> 是从 495 点的完整轨迹抽出的经纬度，泄漏的简单文件是空的。</li>
+<li>Request Replay：泄漏日志是 3 条（200、200、402）和 6 条（示例码都是 200）。5 条还是 6 条、2 问还是 3 问，报告仍不一致。练习按这两份文件，替换 id 是第二问，标了重构。</li>
 <li>对账：issue 是 4 个，1176436 写 “3 out of 5”，1198664 汇编里有 “一共三道”。</li>
 <li>Mako “不考了” 来自 1193308 评论 MGUI1，自称在 Stripe，未验证。同一帖仍有人报告 Mako。</li>
 <li>1198664 的付费 PDF 是楼主汇编，多数段落没有原帖号。</li>
@@ -213,7 +213,7 @@
 </ul>
 </details>
 
-<footer>页面只在知道地址时打开。不向首页、导航、文章、RSS 或站点地图挂链接。事实都标了出处；标了「假设」或「重构」的地方，练习仓库自己也这么标。</footer>
+<footer>页面对着练习仓库 <code>haoyueb2/stripe-onsite-practice</code> 的 <code>16b2a66</code>。代码在 <code>src/main/java/com/stripe/practice/</code>，没有 <code>problems/</code> 目录。不向首页、导航、文章、RSS 或站点地图挂链接。</footer>
 </main>
 </body>
 </html>

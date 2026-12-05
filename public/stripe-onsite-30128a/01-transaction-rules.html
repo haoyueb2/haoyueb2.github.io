@@ -15,7 +15,8 @@
 <a href="index.html">← 全部题目</a>
 <p class="eyebrow">AI-ENABLED PROGRAMMING · 15 帖</p>
 <h1>Transaction Rule Parser</h1>
-<p class="muted">2026-05-23 到 2026-11-26。写了题名的 onsite AI 轮几乎都是它。来源：<code>02-ai-enabled-programming.md</code>，练习仓库 <code>problems/transaction-rules</code>。</p>
+<p class="muted">2026-05-23 到 2026-11-26。写了题名的 onsite AI 轮几乎都是它。练习仓库 <code>src/main/java/com/stripe/practice/rules/</code>，对照 <code>NOTES.md</code>。main 为 <code>16b2a66</code>。</p>
+<p class="notice"><strong>原文和重构：</strong>泄漏题面覆盖 Part 1 和 Part 2，是字段在左的比较（字符串和数字，<code>= != &lt; &gt; &lt;= &gt;=</code>），并且 <strong>AND 比 OR 紧</strong>。Part 3 的括号，以及“没有规则命中则 ACCEPT”，是按面经补上的，题面里没有。</p>
 <nav class="lesson-sections" aria-label="本页内容">
 <a href="#plain">这题在说什么</a>
 <a href="#walkthrough">看动画</a>
@@ -27,15 +28,20 @@
 
 <div class="panel" id="plain">
 <h2>这题在说什么</h2>
-<p>给你一组规则，再给你一笔交易。规则从上到下看，<strong>第一条条件为真的规则决定 accept 还是 block</strong>。后面的规则不再看。一条都没中，这套练习按默认 accept。</p>
-<p>1179292 的原话：</p>
-<blockquote>我的题目是给了我一个list的transaction和一个list的条件，条件里面会规定是accept还是block，后面会跟一个if从句<br>然后要match这个transaction里面的关键词和if从句里面的关键词<br>关键词match就是简单的string 相等没有什么复杂的</blockquote>
-<p>交易在练习里是 <code>Map&lt;String, String&gt;</code>。比较就是字符串 <code>equals</code>。没有数值比较，没有 <code>NOT</code>。这两样在 onsite 报告里都没有足够的句子可以做成测试。</p>
-<p class="notice">这是 AI 轮。官方要看你怎么约束内置 AI、怎么读它写出的代码、怎么证明对。1179292 的做法是让 AI 先读 readme、出方案、自己审核、写测试、再跑。1179292 也说 AI 可能 over-engineer，也可能漏条件。</p>
+<p>给你一组交易，再给你一组规则字符串。每条规则先写动作，再写 <code>IF</code> 和一个条件。按给出的顺序看规则，<strong>第一条条件为真的规则决定 ACCEPT 还是 BLOCK</strong>。后面的不再看。</p>
+<p>泄漏题面里的例子：</p>
+<pre>BLOCK IF country = "RU"
+ACCEPT IF merchant = "stripe"
+ACCEPT IF amount &lt; 200
+BLOCK IF country = "RU" AND amount &gt; 1000
+ACCEPT IF merchant = "stripe" OR amount &lt; 100</pre>
+<p>条件是 <code>字段 运算符 值</code>。值是引号字符串或数字。交易在参考实现里是 <code>Map&lt;String, Object&gt;</code>，金额用数字，不要先把所有字段收成字符串再比大小。</p>
+<p>题面还要求：解析一条规则，和拿一笔交易去算它，要分成两步。参考实现是先 tokenize 再交给 Parser，<code>eval</code> 才读交易。</p>
+<p class="notice">这是 AI 轮。官方要看你怎么约束内置 AI、怎么读它写出的代码、怎么证明对。1179292 的做法是让 AI 先读 readme、出方案、自己审核、写测试、再跑。同一帖说 AI 可能 over-engineer，也可能漏条件。</p>
 </div>
 
 <details id="walkthrough" open>
-<summary>动画：切开 token，再看 AND / OR 和括号</summary>
+<summary>动画：数字比较，并且 AND 比 OR 紧</summary>
 <div class="controls">
 <button type="button" id="prev">上一步</button>
 <button type="button" id="play" class="primary">自动播放</button>
@@ -50,108 +56,93 @@
 <div class="bar" id="progressbar" role="progressbar" aria-valuemin="1" aria-valuenow="1"><i id="progress"></i></div>
 </details>
 
-<details id="parts">
-<summary>分问：面试里是一截一截揭开的</summary>
+<details id="parts" open>
+<summary>分问：题面两问，括号是后来补的</summary>
 <h3>Part 1 · 一次比较</h3>
-<p>1191170 的题意整理（帖主写明不是粘贴的原题）：按顺序应用；第一条命中决定结果；没有命中则默认 accept；字段和常量可以写在等号两边。</p>
-<pre>BLOCK IF country = "RU"
-BLOCK IF "RU" = country</pre>
-<p>这两条都匹配 <code>country=RU</code>。</p>
-<pre>规则：
-ACCEPT IF merchant = "Stripe"
+<p>题面原文：一条规则是动作加 <code>IF</code>。支持字符串和数字字段，运算符是 <code>= != &lt; &gt; &lt;= &gt;=</code>。规则按给出的顺序求值。</p>
+<pre>BLOCK IF country = "RU"          → country 是 RU 则 BLOCK
+ACCEPT IF amount &lt; 200           → amount 100 则 ACCEPT
+BLOCK IF merchant = "example"    → merchant 是 example 则 BLOCK</pre>
+<p>数字按数值比，不用字符串：<code>amount &gt; 1000</code> 在 1001 上为真，在 1000 上为假。<code>amount != 200</code> 会在 150 上先命中，所以后面的 <code>ACCEPT IF amount = 200</code> 不会被看到。字符串用同一套运算符，按字典序：<code>name &gt; "m"</code> 时 zebra 为真，apple 为假。</p>
+<p>第一条命中就停。1179292 说匹配就是字符串相等；泄漏题面比这宽，数字和不等号都在题面里。</p>
+<pre>ACCEPT IF merchant = "stripe"
 BLOCK IF country = "US"
+交易 merchant=stripe, country=US → ACCEPT</pre>
+<p>把这两条颠倒，结果是 BLOCK。不能理解成“只要出现 BLOCK 就拒绝”。1191170 的评论里，面试官抓过这个。</p>
+<p><strong>题面没写、练习按 1191170 补上的：</strong>没有规则命中，或规则列表是空的，结果是 ACCEPT。<code>country = "ru"</code> 对不上 <code>"RU"</code>，因为引号里的值区分大小写。<code>ACCEPT</code>、<code>BLOCK</code>、<code>IF</code> 不分大小写。引号里的字不是运算符，所以 <code>merchant = "Tom and Jerry"</code> 只匹配这个全名。1191170 说面试官问过字符串里带 “and” 或 “or”。</p>
+<p>1191170 的题意整理还说等号两边可以交换。那份整理不是粘贴的原题，泄漏题面也没有这一条。<strong>这套测试不接受</strong> <code>"RU" = country</code>。字段必须在运算符左边。</p>
+<p>格式坏了（例如少了 <code>IF</code>）抛 <code>IllegalArgumentException</code>。题面没要求这个，参考实现这么做，避免半截规则被当成命中。</p>
 
-交易：merchant=Stripe, country=US
-结果：ACCEPT</pre>
-<p>第一条已经命中。不能理解成“只要有 block 就拒绝”。1191170 评论里面试官就抓过这个。</p>
-<p>空规则列表，或没有任何一条命中，结果是 ACCEPT。例如只有 <code>BLOCK IF country = "RU"</code>，交易是 <code>country=US</code>。</p>
-
-<h3>Part 2 · 布尔字段，AND / OR，从左到右</h3>
-<p>1191170：在 Part 1 上增加布尔字段和 AND / OR。面试官问过：商户名本身含有 “and” 或 “or” 会怎样。</p>
-<pre>BLOCK IF fraud_flag
-ACCEPT IF trusted_partner AND country = "US"</pre>
-<p><strong>假设：</strong>布尔字段没有比较符。交易里该字段的值是 <code>true</code>（忽略大小写）才为真。缺字段或其他值都是假。报告没写布尔值在交易里怎么拼，练习仓库标了 reconstructed。</p>
-<p><strong>这套测试采用的优先级：</strong>没有括号时，AND 和 OR 一样，严格从左到右，AND 不比 OR 更紧。依据是 <code>ai_coding.pdf</code> 里 Anonymous-IUJLP 的句子（1198664 汇编，没写原帖号）：</p>
-<blockquote>part 1 就是简单的一个条件判断， part 2 要支持AND OR 但不考虑优先级 part 3 要支持 nested 条件判断 并且支持括号。</blockquote>
-<p>同一句、交易 <code>country=RU</code> 且 <code>trusted_partner=false</code>：</p>
-<pre>BLOCK IF country = "RU" OR country = "US" AND trusted_partner</pre>
-<p>从左到右是 <code>((country = "RU") OR (country = "US")) AND trusted_partner</code>。真或假，再和假相与，结果是假。规则不命中，默认 ACCEPT。</p>
-<p>引号里的字不是运算符。<code>BLOCK IF merchant = "Tom and Jerry"</code> 只挡住名字正好是 Tom and Jerry 的商户。</p>
-
-<h3>Part 3 · 括号</h3>
-<p>1191170：继续扩展，括号、相等、AND / OR 放在一起。IUJLP 的说法是 nested 加括号。</p>
-<pre>BLOCK IF country = "RU" OR (country = "US" AND trusted_partner)</pre>
-<p>还是 <code>country=RU</code>、<code>trusted_partner=false</code>。括号把 AND 包住，OR 的左边已经是真，整句为真，结果 BLOCK。</p>
-<pre>BLOCK IF (country = "RU" OR country = "US") AND trusted_partner</pre>
-<p>同一笔交易这次不命中，因为 AND 要求 <code>trusted_partner</code> 为真。<code>country=US</code> 且 <code>trusted_partner=true</code> 才会 BLOCK。</p>
-
-<h3>Part 4 · 另一种读法：AND 比 OR 紧</h3>
-<p>这不是“面试的第四问就是这样”。练习把它单独做成一个参数，因为两份材料这么写，而且和 Part 2 冲突：</p>
-<ul>
-<li>1193894 自己编的练习卷（作者写了 “I created them on basis of other posts”）把从左到右放在 part 3，把 AND before OR 放在 part 4。</li>
-<li>一份没署名的本地 README 说 part 2 就是 “AND has higher precedence than OR”。那不是官方题面。</li>
-</ul>
-<p>同一条没有括号的规则，交易仍是 <code>country=RU</code>、<code>trusted_partner=false</code>。选 <code>Precedence.AND_BEFORE_OR</code> 时，AND 先结合，句子变成 <code>RU OR (US AND trusted)</code>，结果是真，决策 BLOCK。</p>
-<p>Part 1–3 的两参数 <code>evaluate</code> 始终从左到右。1179039 记得 AND/OR “从part 3往后才会有”，和 1191170、1179292 把 AND/OR 放在 Part 2 不一致。练习跟随后面这两帖和 IUJLP。</p>
-</details>
-
-<details>
-<summary>样例对照：同一笔交易，三种读法</summary>
-<p>交易固定为 <code>country=RU</code>，<code>trusted_partner=false</code>。规则：</p>
-<pre>BLOCK IF country = "RU" OR country = "US" AND trusted_partner</pre>
+<h3>Part 2 · AND 比 OR 紧</h3>
+<p>题面原文：</p>
+<pre>BLOCK IF country = "RU" AND amount &gt; 1000
+ACCEPT IF merchant = "stripe" OR amount &lt; 100</pre>
+<p>并且写明 <code>AND</code> has higher precedence than <code>OR</code>。Part 1 的规则还要能用。</p>
+<p>没有括号时，这句：</p>
+<pre>BLOCK IF country = "RU" OR country = "US" AND amount &gt; 1000</pre>
+<p>是 <code>country = "RU" OR (country = "US" AND amount &gt; 1000)</code>，不是从左到右先把 OR 算完。</p>
 <table>
-<thead><tr><th>读法</th><th>条件</th><th>决策</th></tr></thead>
+<thead><tr><th>country</th><th>amount</th><th>条件</th><th>决策</th></tr></thead>
 <tbody>
-<tr><td>Part 2，从左到右</td><td>假</td><td>ACCEPT（没命中，走默认）</td></tr>
-<tr><td>Part 3，若写成 <code>RU OR (US AND trusted)</code></td><td>真</td><td>BLOCK</td></tr>
-<tr><td>Part 4，AND 更紧，原文不加括号</td><td>真</td><td>BLOCK</td></tr>
+<tr><td>RU</td><td>0</td><td>真 OR 假</td><td>BLOCK</td></tr>
+<tr><td>US</td><td>50</td><td>假 OR 假</td><td>ACCEPT（没命中）</td></tr>
+<tr><td>US</td><td>2000</td><td>假 OR 真</td><td>BLOCK</td></tr>
 </tbody>
 </table>
-<p>关键字 <code>ACCEPT</code>、<code>BLOCK</code>、<code>IF</code>、<code>AND</code>、<code>OR</code> 忽略大小写。<code>block if country = "RU"</code> 一样。字段名和引号里的值区分大小写。</p>
-<p><strong>假设：</strong>输入格式正确。1191170 的题意整理写 “输入保证格式有效。” 练习里格式坏了会抛 <code>IllegalArgumentException</code>，这是练习自己加的，不是报告里的句子。</p>
+<p>IUJLP（<code>ai_coding.pdf</code>，1198664 汇编，没写原帖号）说 part 2 的 AND/OR <strong>不考虑优先级</strong>。那和泄漏题面相反。练习跟题面，不跟那句汇编。1193894 自己编的练习卷把从左到右放在 part 3、把 AND before OR 放在 part 4，作者写了 “I created them on basis of other posts”。这里没有第四问去切换优先级。</p>
+<p>1179039 记得 AND/OR “从part 3往后才会有”。题面把 AND/OR 放在 Part 2。练习跟题面。</p>
+<p>面经里的裸布尔字段 <code>fraud_flag</code>，以及电面那句 <code>"BLOCK if fraud_flag"</code>，都不在泄漏题面里。测试不接受没有运算符的字段名。</p>
+
+<h3>Part 3 · 括号，整段都是重构</h3>
+<p>issue 开头就写了 “Reconstructed from interview reports, not original wording.” 泄漏题面停在 Part 2。1191170 和 IUJLP 都提到后面有括号。</p>
+<pre>BLOCK IF (country = "RU" OR country = "US") AND amount &gt; 1000
+BLOCK IF country = "RU" OR (country = "US" AND amount &gt; 1000)</pre>
+<p>括号盖过 “AND 更紧”。还是 <code>country=RU</code>、<code>amount=0</code>：第一句是 <code>(真 OR 假) AND 假</code>，不命中，默认 ACCEPT。没有括号的 Part 2 同一笔交易是 BLOCK。第二句和 Part 2 的分组一样，RU 仍是 BLOCK，US 且 amount 50 不命中。</p>
 </details>
 
 <details>
-<summary>报告互相打架的地方，不要背成唯一答案</summary>
+<summary>和报告打架、但练习已经选定的地方</summary>
 <ul>
-<li><strong>默认结果。</strong>1191170 和 Hello Interview 的简介是 accept。1193894 的重构写 “If no rule matches, the result is DENY.” 练习用 accept。</li>
-<li><strong>动作词。</strong>1179292 是 accept/block。IUJLP 是 accept/deny。电面那份 “access control” 写 BLOCK/ACCEPT。练习用 ACCEPT 和 BLOCK。电面那份还出现 <code>amount&gt;10000</code>，那是另一轮，不放进 onsite 测试。1189532 的 “不能等于” 不够具体，练习没有加 <code>!=</code>。</li>
-<li><strong>时间。</strong>官方 45 分钟做题。1179039 说只有 30 分钟，feedback 是想法说得不够。</li>
-<li><strong>语法形状是重构的。</strong>没有粘贴的完整文法。1179292 说每条条件先写 accept 或 block，再跟 if。电面材料里有 <code>"BLOCK if fraud_flag"</code> 这种形状。</li>
+<li><strong>默认结果。</strong>1191170 是 accept。1193894 的重构写 DENY。测试用 ACCEPT，并标明这不是泄漏题面。</li>
+<li><strong>优先级。</strong>题面是 AND 更紧。IUJLP 说不考虑优先级。测试跟题面。</li>
+<li><strong>等号两边对调。</strong>只出现在 1191170 的题意整理。测试不接受。</li>
+<li><strong>缺字段。</strong>题面没说。参考实现里缺字段或 null：<code>!=</code> 为真，其他比较为假，这样不会空指针。测试没有覆盖这一点。</li>
+<li><strong>时间。</strong>官方大约 10 分钟设置，然后 45 分钟做题。1179039 说写代码只有 30 分钟，feedback 是想法说得不够。</li>
+<li><code>NOT</code> 不在题面里，也没有测试。</li>
 </ul>
 </details>
 
 <details id="say">
 <summary>面试里怎么说、写哪些测试</summary>
-<p>开口先复述规则，再写代码。建议说出来的三句：</p>
 <ol>
-<li>“第一条命中就返回，不是收集所有 block。”</li>
-<li>“引号里的 and / or 是字面量。我用词法把字符串和关键字分开，避免 split 空格。”</li>
-<li>“优先级我按你刚刚说的做。你要是没提优先级，我先做成从左到右，括号另外一层。我写两个测试把这两种分组钉死。”</li>
+<li>“第一条命中就返回。我不会把所有 BLOCK 收成一个否决。”</li>
+<li>“字段在左，值在右。数字用数值比，字符串用字典序。引号里的 and 是字面量。”</li>
+<li>“题面写了 AND 比 OR 紧。我按这个实现。如果面试官改口说不考虑优先级，我改结合顺序，并加一个测试把分组钉死。”</li>
+<li>“括号是你后给的。它盖过 AND 优先，Part 1 和 Part 2 的句子还要过。”</li>
 </ol>
-<p>官方结束时会问怎么知道是对的。准备的测试就这几组，每组说预期：</p>
+<p>结束时会被问怎么知道是对的。准备这些预期：</p>
 <ul>
-<li>第一条 ACCEPT 命中后，后面的 BLOCK 不生效。</li>
-<li>颠倒这两条，结果变成 BLOCK。</li>
-<li>没有命中、空列表，都是 ACCEPT。</li>
-<li>等号两边对调。</li>
-<li><code>fraud_flag</code> 为 <code>true</code> / <code>TRUE</code> 命中；缺字段不命中。</li>
+<li>题面三例：<code>country = "RU"</code>、<code>amount &lt; 200</code>、<code>merchant = "example"</code>。</li>
+<li><code>amount &gt; 1000</code> 在 1000 上不命中，在 1001 上 BLOCK。</li>
+<li>第一条 ACCEPT 命中后，后面的 BLOCK 不生效；颠倒后变成 BLOCK。</li>
+<li>空列表、没有命中，都是 ACCEPT。<code>"ru"</code> 不等于 <code>"RU"</code>。</li>
 <li><code>merchant = "Tom and Jerry"</code> 不把 and 当运算符。</li>
-<li>上面那条 OR/AND 长规则：从左到右是 ACCEPT；加上括号 <code>RU OR (...)</code> 是 BLOCK。</li>
+<li><code>RU OR US AND amount &gt; 1000</code>：RU/0 是 BLOCK，US/50 是 ACCEPT，US/2000 是 BLOCK。</li>
+<li>加上括号 <code>(RU OR US) AND amount &gt; 1000</code> 之后，RU/0 变成 ACCEPT。</li>
 </ul>
-<p>让 AI 写解析器之前，把这几条约束写进 prompt：字符串相等、第一条命中、默认 accept、引号保护、这一问要不要优先级。生成之后自己对着这几条测，不要只看它说 “all tests passed”。</p>
+<p>让内置 AI 写之前，把约束写进 prompt：字段在左、六种运算符、数字和字符串分开比、第一条命中、AND 比 OR 紧、引号保护。生成之后自己跑这几条，不要只看它说测试过了。</p>
+<p class="source">跑法：<code>mvn test -Dgroups=rules</code>，或 <code>rules-part1</code> / <code>rules-part2</code> / <code>rules-part3</code>。参考实现加 <code>-Psolutions</code>。</p>
 </details>
 
 <section id="code">
 <h2>参考 Java</h2>
-<p class="source">练习仓库 <code>solutions/src/main/java/com/stripe/practice/rules/</code>。点按钮会照亮对应行。这是练习选择的一种实现，不是面试官的标准答案。</p>
+<p class="source"><code>solutions/src/main/java/com/stripe/practice/rules/</code>。只在 <code>mvn test -Psolutions</code> 时编译。点按钮照亮对应行。</p>
 
 <section class="panel reference-solution">
 <div class="sticky-title"><h2>规则列表 · RuleEngine.java</h2><button type="button" class="copy-solution">复制这段</button></div>
 <p class="copy-result" aria-live="polite"></p>
 <div class="reference-steps">
-<button type="button" class="reference-step" data-start="8" data-end="10" data-note="两参数的 evaluate 不接收优先级，内部固定用 LEFT_TO_RIGHT。Part 1 到 Part 3 都走这里。">两参数的 evaluate 不接收优先级</button>
-<button type="button" class="reference-step" data-start="12" data-end="21" data-note="一条条问 parser。返回 null 表示这句条件为假，看下一句。有结果就立刻返回，所以后面的 BLOCK 不会推翻前面的 ACCEPT。循环结束才是默认 ACCEPT。">一条条问 parser</button>
+<button type="button" class="reference-step" data-start="8" data-end="16" data-note="按列表顺序问 parser。matchingDecision 返回 null 表示这句条件为假，看下一句。有结果立刻返回，所以后面的 BLOCK 不会推翻前面的 ACCEPT。循环结束才是默认 ACCEPT。这个默认是按 1191170 补的，不是泄漏题面。">按列表顺序问 parser</button>
 </div>
 <p class="reference-note">点上面的按钮，看这一段在做什么。</p>
 <pre class="solution-code"><code>package com.stripe.practice.rules;
@@ -161,12 +152,8 @@ import java.util.Map;
 
 /** Reference solution. First matching rule wins. No match yields {@link Decision#ACCEPT}. */
 public final class RuleEngine {
-  public Decision evaluate(List&lt;String&gt; rules, Map&lt;String, String&gt; transaction) {
-    return evaluate(rules, transaction, Precedence.LEFT_TO_RIGHT);
-  }
-
-  public Decision evaluate(List&lt;String&gt; rules, Map&lt;String, String&gt; transaction, Precedence precedence) {
-    RuleParser parser = new RuleParser(precedence);
+  public Decision evaluate(List&lt;String&gt; rules, Map&lt;String, Object&gt; transaction) {
+    RuleParser parser = new RuleParser();
     for (String rule : rules) {
       Decision decision = parser.matchingDecision(rule, transaction);
       if (decision != null) {
@@ -180,251 +167,304 @@ public final class RuleEngine {
 </section>
 
 <section class="panel reference-solution">
-<div class="sticky-title"><h2>词法和表达式 · RuleParser.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<div class="sticky-title"><h2>词法和 AND 优先 · RuleParser.java</h2><button type="button" class="copy-solution">复制这段</button></div>
 <p class="copy-result" aria-live="polite"></p>
 <div class="reference-steps">
-<button type="button" class="reference-step" data-start="17" data-end="35" data-note="一句规则先读动作，再读 IF，再解析条件。条件为假就返回 null，调用方继续下一条。条件为真才把动作变成 Decision。末尾还有多余 token 就当格式错。">一句规则先读动作</button>
-<button type="button" class="reference-step" data-start="37" data-end="48" data-note="从左到右：先解析一个基本条件，看见 AND 或 OR 就再解析右边，折成一棵树。循环一直做，所以 A OR B AND C 是 (A OR B) AND C。">从左到右：先解析一个基本条件</button>
-<button type="button" class="reference-step" data-start="51" data-end="67" data-note="另一种优先级。parseOr 只吃 OR，它的两边交给 parseAnd。parseAnd 把连续的 AND 收成一簇。这样 AND 比 OR 紧。Part 4 才用这条路径。">另一种优先级</button>
-<button type="button" class="reference-step" data-start="69" data-end="92" data-note="基本条件有四种。左括号：递归解析里面，再要一个右括号。引号开头：那是常量在等号左边，右边必须是字段名。标识符后面如果是等号，右边是字符串。标识符后面没有等号，就是布尔字段。">基本条件有四种</button>
-<button type="button" class="reference-step" data-start="112" data-end="125" data-note="相等是 expected.equals(交易里的字段)。字段缺失时 get 得到 null，equals 为假，不会抛空指针。布尔字段只认忽略大小写的 true。">相等是 expected.equals(交易里的字段)</button>
-<button type="button" class="reference-step" data-start="141" data-end="188" data-note="词法：跳过空白；=、(、) 各一个 token；引号包住的整段是 STRING，里面的 and 不会再被识别成关键字。">词法：跳过空白；=、(、) 各一个 token；引号包住的整段是 STR</button>
-<button type="button" class="reference-step" data-start="204" data-end="220" data-note="不在引号里的单词先按忽略大小写去对 ACCEPT、BLOCK、IF、AND、OR。对上了才是关键字，文本仍保留原文。对不上就是字段名。">不在引号里的单词先按忽略大小写去对 ACCEPT、BLOCK、IF、AN</button>
+<button type="button" class="reference-step" data-start="14" data-end="24" data-note="一句规则先切 token，再读动作和 IF，再按 OR 那一层解析。条件为假返回 null。为真才把动作变成 Decision。末尾还有多余 token 会在 end 里拒绝。">一句规则先切 token，再读动作和 IF，…</button>
+<button type="button" class="reference-step" data-start="26" data-end="44" data-note="空白跳过。括号各是一个 token，这样引号里的字和括号外的 AND/OR 不会混。">空白跳过</button>
+<button type="button" class="reference-step" data-start="45" data-end="74" data-note="引号包住整段字符串。里面的 and 不会再被认成关键字。">引号包住整段字符串</button>
+<button type="button" class="reference-step" data-start="75" data-end="97" data-note="数字单独成 token，包括小数和负号。后面比大小用的是这个数，不是它的文本。">数字单独成 token，包括小数和负号</button>
+<button type="button" class="reference-step" data-start="98" data-end="110" data-note="运算符是 =、!=、&lt;、&gt;、&lt;=、&gt;=。两个字符的先认，单独的 ! 不算合法运算符。">运算符是 =、!=、&lt;、&gt;、&lt;=、&gt;=</button>
+<button type="button" class="reference-step" data-start="111" data-end="131" data-note="不在引号里的单词按忽略大小写对 ACCEPT、BLOCK、IF、AND、OR。对不上就是字段名，大小写保留。">不在引号里的单词按忽略大小写对 ACCEPT…</button>
+<button type="button" class="reference-step" data-start="163" data-end="180" data-note="比较时字段必须在交易里。缺字段或 null：!= 为真，其余为假。题面没写这条，测试也没覆盖，参考实现用它避免空指针。">比较时字段必须在交易里</button>
+<button type="button" class="reference-step" data-start="182" data-end="196" data-note="字面量是数字，或字段本身是数字，就按 BigDecimal 比。否则按字符串的字典序。字符串比较也走 &lt; &gt;，因为题面说这些运算符对字符串字段同样适用。">字面量是数字，或字段本身是数字，就按 Big…</button>
+<button type="button" class="reference-step" data-start="213" data-end="222" data-note="动作必须是 ACCEPT 或 BLOCK，后面必须是 IF。">动作必须是 ACCEPT 或 BLOCK，后…</button>
+<button type="button" class="reference-step" data-start="224" data-end="240" data-note="parseOr 只吃 OR，两边交给 parseAnd。parseAnd 把连续的 AND 收成一簇。所以 AND 比 OR 紧，A OR B AND C 是 A OR (B AND C)。">parseOr 只吃 OR，两边交给 par…</button>
+<button type="button" class="reference-step" data-start="242" data-end="269" data-note="基本条件是括号，或 字段、运算符、字符串或数字。没有运算符的字段名会抛异常，裸布尔不在题面里。括号里面递归 parseOr，所以括号盖过 AND 优先。">基本条件是括号，或 字段、运算符、字符串或数…</button>
 </div>
 <p class="reference-note">点上面的按钮，看这一段在做什么。</p>
 <pre class="solution-code"><code>package com.stripe.practice.rules;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Small expression parser. AND/OR are either left-to-right or AND-before-OR,
- * depending on {@link Precedence}. Parentheses override either mode.
+ * Rule grammar from the leaked statement: comparisons, then AND/OR with AND
+ * binding tighter than OR. Parentheses are the reconstructed part 3.
  */
 final class RuleParser {
-  private final Precedence precedence;
-
-  RuleParser(Precedence precedence) {
-    this.precedence = precedence;
-  }
-
-  Decision matchingDecision(String rule, Map&lt;String, String&gt; transaction) {
-    Lexer lexer = new Lexer(rule);
-    Token action = lexer.next();
-    if (action.kind != Kind.ACCEPT &amp;&amp; action.kind != Kind.BLOCK) {
-      throw new IllegalArgumentException(&quot;Rule must start with ACCEPT or BLOCK: &quot; + rule);
-    }
-    Token iff = lexer.next();
-    if (iff.kind != Kind.IF) {
-      throw new IllegalArgumentException(&quot;Expected IF in rule: &quot; + rule);
-    }
-    Expr expr = parseExpr(lexer);
-    if (lexer.peek().kind != Kind.EOF) {
-      throw new IllegalArgumentException(&quot;Trailing input in rule: &quot; + rule);
-    }
+  Decision matchingDecision(String rule, Map&lt;String, Object&gt; transaction) {
+    List&lt;Token&gt; tokens = tokenize(rule);
+    Parser parser = new Parser(tokens, rule);
+    String action = parser.action();
+    Expr expr = parser.parseOr();
+    parser.end();
     if (!expr.eval(transaction)) {
       return null;
     }
-    return action.kind == Kind.ACCEPT ? Decision.ACCEPT : Decision.BLOCK;
+    return &quot;ACCEPT&quot;.equals(action) ? Decision.ACCEPT : Decision.BLOCK;
   }
 
-  private Expr parseExpr(Lexer lexer) {
-    return precedence == Precedence.AND_BEFORE_OR ? parseOr(lexer) : parseLeftToRight(lexer);
-  }
-
-  private Expr parseLeftToRight(Lexer lexer) {
-    Expr left = parsePrimary(lexer);
-    while (lexer.peek().kind == Kind.AND || lexer.peek().kind == Kind.OR) {
-      Kind op = lexer.next().kind;
-      Expr right = parsePrimary(lexer);
-      left = op == Kind.AND ? new And(left, right) : new Or(left, right);
-    }
-    return left;
-  }
-
-  private Expr parseOr(Lexer lexer) {
-    Expr left = parseAnd(lexer);
-    while (lexer.peek().kind == Kind.OR) {
-      lexer.next();
-      left = new Or(left, parseAnd(lexer));
-    }
-    return left;
-  }
-
-  private Expr parseAnd(Lexer lexer) {
-    Expr left = parsePrimary(lexer);
-    while (lexer.peek().kind == Kind.AND) {
-      lexer.next();
-      left = new And(left, parsePrimary(lexer));
-    }
-    return left;
-  }
-
-  private Expr parsePrimary(Lexer lexer) {
-    Token token = lexer.next();
-    if (token.kind == Kind.LPAREN) {
-      Expr inner = parseExpr(lexer);
-      if (lexer.next().kind != Kind.RPAREN) {
-        throw new IllegalArgumentException(&quot;Expected closing parenthesis&quot;);
+  private static List&lt;Token&gt; tokenize(String rule) {
+    List&lt;Token&gt; tokens = new ArrayList&lt;&gt;();
+    int i = 0;
+    while (i &lt; rule.length()) {
+      char c = rule.charAt(i);
+      if (Character.isWhitespace(c)) {
+        i++;
+        continue;
       }
-      return inner;
-    }
-    if (token.kind == Kind.STRING) {
-      expect(lexer, Kind.EQ);
-      Token field = expect(lexer, Kind.IDENT);
-      return new Equals(field.text, token.text);
-    }
-    if (token.kind == Kind.IDENT) {
-      if (lexer.peek().kind == Kind.EQ) {
-        lexer.next();
-        Token value = expect(lexer, Kind.STRING);
-        return new Equals(token.text, value.text);
+      if (c == &#x27;(&#x27;) {
+        tokens.add(new Token(Kind.LPAREN, &quot;(&quot;));
+        i++;
+        continue;
       }
-      return new BoolField(token.text);
+      if (c == &#x27;)&#x27;) {
+        tokens.add(new Token(Kind.RPAREN, &quot;)&quot;));
+        i++;
+        continue;
+      }
+      if (c == &#x27;&quot;&#x27;) {
+        int start = i;
+        i++;
+        StringBuilder text = new StringBuilder();
+        boolean closed = false;
+        while (i &lt; rule.length()) {
+          char d = rule.charAt(i);
+          if (d == &#x27;\\&#x27;) {
+            if (i + 1 &gt;= rule.length()) {
+              throw new IllegalArgumentException(&quot;Unfinished escape in rule: &quot; + rule);
+            }
+            char escaped = rule.charAt(i + 1);
+            text.append(escaped == &#x27;n&#x27; ? &#x27;\n&#x27; : escaped);
+            i += 2;
+            continue;
+          }
+          if (d == &#x27;&quot;&#x27;) {
+            closed = true;
+            i++;
+            break;
+          }
+          text.append(d);
+          i++;
+        }
+        if (!closed) {
+          throw new IllegalArgumentException(&quot;Unclosed string at &quot; + start + &quot; in rule: &quot; + rule);
+        }
+        tokens.add(new Token(Kind.STRING, text.toString()));
+        continue;
+      }
+      if (c == &#x27;-&#x27; || Character.isDigit(c)) {
+        int start = i;
+        if (c == &#x27;-&#x27;) {
+          i++;
+        }
+        boolean sawDigit = false;
+        while (i &lt; rule.length() &amp;&amp; Character.isDigit(rule.charAt(i))) {
+          sawDigit = true;
+          i++;
+        }
+        if (i &lt; rule.length() &amp;&amp; rule.charAt(i) == &#x27;.&#x27;) {
+          i++;
+          while (i &lt; rule.length() &amp;&amp; Character.isDigit(rule.charAt(i))) {
+            sawDigit = true;
+            i++;
+          }
+        }
+        if (!sawDigit) {
+          throw new IllegalArgumentException(&quot;Expected a number at &quot; + start + &quot; in rule: &quot; + rule);
+        }
+        tokens.add(new Token(Kind.NUMBER, rule.substring(start, i)));
+        continue;
+      }
+      if (isOperatorStart(c)) {
+        if (i + 1 &lt; rule.length() &amp;&amp; rule.charAt(i + 1) == &#x27;=&#x27; &amp;&amp; (c == &#x27;!&#x27; || c == &#x27;&lt;&#x27; || c == &#x27;&gt;&#x27;)) {
+          tokens.add(new Token(Kind.OP, rule.substring(i, i + 2)));
+          i += 2;
+        } else if (c == &#x27;!&#x27; ) {
+          throw new IllegalArgumentException(&quot;Expected != at &quot; + i + &quot; in rule: &quot; + rule);
+        } else {
+          tokens.add(new Token(Kind.OP, rule.substring(i, i + 1)));
+          i++;
+        }
+        continue;
+      }
+      if (Character.isLetter(c) || c == &#x27;_&#x27;) {
+        int start = i;
+        i++;
+        while (i &lt; rule.length() &amp;&amp; (Character.isLetterOrDigit(rule.charAt(i)) || rule.charAt(i) == &#x27;_&#x27;)) {
+          i++;
+        }
+        String word = rule.substring(start, i);
+        String upper = word.toUpperCase(Locale.ROOT);
+        Kind kind = switch (upper) {
+          case &quot;ACCEPT&quot; -&gt; Kind.ACCEPT;
+          case &quot;BLOCK&quot; -&gt; Kind.BLOCK;
+          case &quot;IF&quot; -&gt; Kind.IF;
+          case &quot;AND&quot; -&gt; Kind.AND;
+          case &quot;OR&quot; -&gt; Kind.OR;
+          default -&gt; Kind.IDENT;
+        };
+        tokens.add(new Token(kind, kind == Kind.IDENT ? word : upper));
+        continue;
+      }
+      throw new IllegalArgumentException(&quot;Unexpected character &#x27;&quot; + c + &quot;&#x27; in rule: &quot; + rule);
     }
-    throw new IllegalArgumentException(&quot;Expected a condition, found &quot; + token.kind);
+    tokens.add(new Token(Kind.EOF, &quot;&quot;));
+    return tokens;
   }
 
-  private static Token expect(Lexer lexer, Kind kind) {
-    Token token = lexer.next();
-    if (token.kind != kind) {
-      throw new IllegalArgumentException(&quot;Expected &quot; + kind + &quot; but found &quot; + token.kind);
-    }
-    return token;
+  private static boolean isOperatorStart(char c) {
+    return c == &#x27;=&#x27; || c == &#x27;!&#x27; || c == &#x27;&lt;&#x27; || c == &#x27;&gt;&#x27;;
   }
 
   private enum Kind {
-    ACCEPT, BLOCK, IF, AND, OR, EQ, LPAREN, RPAREN, IDENT, STRING, EOF
+    ACCEPT, BLOCK, IF, AND, OR, IDENT, STRING, NUMBER, OP, LPAREN, RPAREN, EOF
   }
 
   private record Token(Kind kind, String text) {}
 
   private interface Expr {
-    boolean eval(Map&lt;String, String&gt; transaction);
-  }
-
-  private record Equals(String field, String expected) implements Expr {
-    @Override
-    public boolean eval(Map&lt;String, String&gt; transaction) {
-      return expected.equals(transaction.get(field));
-    }
-  }
-
-  private record BoolField(String field) implements Expr {
-    @Override
-    public boolean eval(Map&lt;String, String&gt; transaction) {
-      String value = transaction.get(field);
-      return value != null &amp;&amp; value.equalsIgnoreCase(&quot;true&quot;);
-    }
+    boolean eval(Map&lt;String, Object&gt; transaction);
   }
 
   private record And(Expr left, Expr right) implements Expr {
     @Override
-    public boolean eval(Map&lt;String, String&gt; transaction) {
+    public boolean eval(Map&lt;String, Object&gt; transaction) {
       return left.eval(transaction) &amp;&amp; right.eval(transaction);
     }
   }
 
   private record Or(Expr left, Expr right) implements Expr {
     @Override
-    public boolean eval(Map&lt;String, String&gt; transaction) {
+    public boolean eval(Map&lt;String, Object&gt; transaction) {
       return left.eval(transaction) || right.eval(transaction);
     }
   }
 
-  private static final class Lexer {
-    private final String input;
-    private int index;
-    private Token buffered;
-
-    Lexer(String input) {
-      this.input = input;
-    }
-
-    Token peek() {
-      if (buffered == null) {
-        buffered = read();
+  private record Cmp(String field, String op, Object literal) implements Expr {
+    @Override
+    public boolean eval(Map&lt;String, Object&gt; transaction) {
+      if (!transaction.containsKey(field) || transaction.get(field) == null) {
+        return &quot;!=&quot;.equals(op);
       }
-      return buffered;
-    }
-
-    Token next() {
-      Token token = peek();
-      buffered = null;
-      return token;
-    }
-
-    private Token read() {
-      skipWhitespace();
-      if (index &gt;= input.length()) {
-        return new Token(Kind.EOF, &quot;&quot;);
-      }
-      char c = input.charAt(index);
-      if (c == &#x27;=&#x27;) {
-        index++;
-        return new Token(Kind.EQ, &quot;=&quot;);
-      }
-      if (c == &#x27;(&#x27;) {
-        index++;
-        return new Token(Kind.LPAREN, &quot;(&quot;);
-      }
-      if (c == &#x27;)&#x27;) {
-        index++;
-        return new Token(Kind.RPAREN, &quot;)&quot;);
-      }
-      if (c == &#x27;&quot;&#x27;) {
-        return readString();
-      }
-      if (isIdentStart(c)) {
-        return readWord();
-      }
-      throw new IllegalArgumentException(&quot;Unexpected character &#x27;&quot; + c + &quot;&#x27; at index &quot; + index);
-    }
-
-    private Token readString() {
-      index++;
-      StringBuilder text = new StringBuilder();
-      while (index &lt; input.length() &amp;&amp; input.charAt(index) != &#x27;&quot;&#x27;) {
-        text.append(input.charAt(index));
-        index++;
-      }
-      if (index &gt;= input.length()) {
-        throw new IllegalArgumentException(&quot;Unterminated string&quot;);
-      }
-      index++;
-      return new Token(Kind.STRING, text.toString());
-    }
-
-    private Token readWord() {
-      int start = index;
-      index++;
-      while (index &lt; input.length() &amp;&amp; isIdentPart(input.charAt(index))) {
-        index++;
-      }
-      String raw = input.substring(start, index);
-      Kind kind = switch (raw.toUpperCase(Locale.ROOT)) {
-        case &quot;ACCEPT&quot; -&gt; Kind.ACCEPT;
-        case &quot;BLOCK&quot; -&gt; Kind.BLOCK;
-        case &quot;IF&quot; -&gt; Kind.IF;
-        case &quot;AND&quot; -&gt; Kind.AND;
-        case &quot;OR&quot; -&gt; Kind.OR;
-        default -&gt; Kind.IDENT;
+      int cmp = compare(transaction.get(field), literal);
+      return switch (op) {
+        case &quot;=&quot; -&gt; cmp == 0;
+        case &quot;!=&quot; -&gt; cmp != 0;
+        case &quot;&lt;&quot; -&gt; cmp &lt; 0;
+        case &quot;&gt;&quot; -&gt; cmp &gt; 0;
+        case &quot;&lt;=&quot; -&gt; cmp &lt;= 0;
+        case &quot;&gt;=&quot; -&gt; cmp &gt;= 0;
+        default -&gt; throw new IllegalArgumentException(&quot;Unknown operator &quot; + op);
       };
-      return new Token(kind, raw);
+    }
+  }
+
+  private static int compare(Object field, Object literal) {
+    if (literal instanceof BigDecimal || field instanceof Number) {
+      return decimal(field).compareTo(decimal(literal));
+    }
+    return field.toString().compareTo(literal.toString());
+  }
+
+  private static BigDecimal decimal(Object value) {
+    if (value instanceof BigDecimal decimal) {
+      return decimal;
+    }
+    if (value instanceof Number number) {
+      return new BigDecimal(number.toString());
+    }
+    try {
+      return new BigDecimal(value.toString());
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException(&quot;Cannot compare &quot; + value + &quot; as a number&quot;);
+    }
+  }
+
+  private static final class Parser {
+    private final List&lt;Token&gt; tokens;
+    private final String rule;
+    private int index;
+
+    Parser(List&lt;Token&gt; tokens, String rule) {
+      this.tokens = tokens;
+      this.rule = rule;
     }
 
-    private void skipWhitespace() {
-      while (index &lt; input.length() &amp;&amp; Character.isWhitespace(input.charAt(index))) {
-        index++;
+    String action() {
+      Token token = take();
+      if (token.kind != Kind.ACCEPT &amp;&amp; token.kind != Kind.BLOCK) {
+        throw new IllegalArgumentException(&quot;Rule must start with ACCEPT or BLOCK: &quot; + rule);
+      }
+      if (take().kind != Kind.IF) {
+        throw new IllegalArgumentException(&quot;Expected IF in rule: &quot; + rule);
+      }
+      return token.text;
+    }
+
+    Expr parseOr() {
+      Expr left = parseAnd();
+      while (peek().kind == Kind.OR) {
+        take();
+        left = new Or(left, parseAnd());
+      }
+      return left;
+    }
+
+    Expr parseAnd() {
+      Expr left = parsePrimary();
+      while (peek().kind == Kind.AND) {
+        take();
+        left = new And(left, parsePrimary());
+      }
+      return left;
+    }
+
+    Expr parsePrimary() {
+      if (peek().kind == Kind.LPAREN) {
+        take();
+        Expr inner = parseOr();
+        if (take().kind != Kind.RPAREN) {
+          throw new IllegalArgumentException(&quot;Expected &#x27;)&#x27; in rule: &quot; + rule);
+        }
+        return inner;
+      }
+      if (peek().kind != Kind.IDENT) {
+        throw new IllegalArgumentException(&quot;Expected a field name in rule: &quot; + rule);
+      }
+      String field = take().text;
+      if (peek().kind != Kind.OP) {
+        throw new IllegalArgumentException(&quot;Expected a comparison operator in rule: &quot; + rule);
+      }
+      String op = take().text;
+      Token value = take();
+      Object literal;
+      if (value.kind == Kind.STRING) {
+        literal = value.text;
+      } else if (value.kind == Kind.NUMBER) {
+        literal = new BigDecimal(value.text);
+      } else {
+        throw new IllegalArgumentException(&quot;Expected a string or number in rule: &quot; + rule);
+      }
+      return new Cmp(field, op, literal);
+    }
+
+    void end() {
+      if (peek().kind != Kind.EOF) {
+        throw new IllegalArgumentException(&quot;Trailing input in rule: &quot; + rule);
       }
     }
 
-    private static boolean isIdentStart(char c) {
-      return Character.isLetter(c) || c == &#x27;_&#x27;;
+    private Token peek() {
+      return tokens.get(index);
     }
 
-    private static boolean isIdentPart(char c) {
-      return Character.isLetterOrDigit(c) || c == &#x27;_&#x27;;
+    private Token take() {
+      return tokens.get(index++);
     }
   }
 }
@@ -434,6 +474,6 @@ final class RuleParser {
 
 <footer><a href="index.html">← 全部题目</a> · 下一题 <a href="02-bikemap.html">BikeMap</a></footer>
 </main>
-<script id="lesson-data" type="application/json">{"slug":"rules","steps":[["先当一整句看","BLOCK IF country = \"RU\" OR (country = \"US\" AND trusted_partner)","交易是 country=RU，trusted_partner=false。先不要心算结果，先决定怎么切。"],["切成 token","BLOCK · IF · country · = · \"RU\" · OR · ( · country · = · \"US\" · AND · trusted_partner · )","关键字、字段、等号、字符串、括号分开。动作先记下来，等条件算完再用。"],["引号里的 and 不是运算符","BLOCK IF merchant = \"Tom and Jerry\"","面试官问过商户名里带 and 或 or。词法必须让字符串自成一个 token，不能按空格或按单词 and 去切。"],["没有括号，从左到右","((country=RU) OR (country=US)) AND trusted_partner = false","Part 2 的读法。真或假得到真，再和 trusted_partner 的假相与，整句为假。规则不命中，默认 ACCEPT。"],["括号先算里面","(country=RU) OR ((country=US) AND trusted_partner) = true","Part 3。OR 的左边已经是真，结果为真，决策 BLOCK。和上一步是同一笔交易，分组不同，答案不同。"],["AND 更紧是另一种报告","(country=RU) OR ((country=US) AND trusted_partner) = true","1193894 的练习卷和一份没署名的 README 这么写。练习把它放在 Part 4，不把它说成 Part 2 的默认。"]]}</script>
+<script id="lesson-data" type="application/json">{"slug":"rules","steps":[["先看题面里的一句","BLOCK IF country = \"RU\" OR country = \"US\" AND amount > 1000","字段在运算符左边。右边是引号字符串或数字。先不要按从左到右心算。"],["切成 token","BLOCK · IF · country · = · \"RU\" · OR · country · = · \"US\" · AND · amount · > · 1000","1000 是数字 token。引号里的字是字符串。AND 和 OR 只有出现在引号外面才是运算符。"],["数字按数值比","amount > 1000：1000 为假，1001 为真","字符串用同一套运算符，但是字典序。name > \"m\" 时 zebra 命中，apple 不命中。"],["AND 比 OR 紧","RU/0 → BLOCK；US/50 → ACCEPT；US/2000 → BLOCK","没有括号时，US AND amount > 1000 先结合。RU 已经让 OR 成立。这是泄漏题面的 Part 2，不是从左到右。"],["引号里的 and 不是运算符","BLOCK IF merchant = \"Tom and Jerry\"","面试官问过字符串里带 and 或 or。词法必须让引号自成一个 token。"],["括号盖过这个优先级","(RU OR US) AND amount > 1000，RU 且 amount 0 → ACCEPT","Part 3 是面经里的括号，泄漏题面没有。同一笔交易在 Part 2 是 BLOCK，加上这对括号变成不命中。"]]}</script>
 </body>
 </html>

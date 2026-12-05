@@ -14,7 +14,8 @@
 <a href="index.html">← 全部题目</a>
 <p class="eyebrow">BUG SQUASH · JAVA · 1 帖 + 官方示例</p>
 <h1>Moshi JSONPath</h1>
-<p class="muted">brief 里的样例仓库就是它。一手帖只有 1186655（2026-08-19，“经典的Java Moshi”）。练习目录是一个缩小的 reader，不是 square/moshi。修复在页底。</p>
+<p class="muted">brief 里的样例仓库就是它。一手帖只有 1186655（2026-08-19，“经典的Java Moshi”）。练习目录 <code>bug-squash/moshi/</code> 是一个缩小的 reader，不是 square/moshi。main 为 <code>16b2a66</code>。修复在页底。</p>
+<p class="notice"><strong>原文和重构：</strong>缩小版 reader 是重构的练习模型。泄漏包里有一份早期 Moshi 快照，但 <code>JsonScope.java</code> 是空文件，<code>mvn test</code> 在 <code>JsonWriter.java</code> 停住，编译不过。那份空文件没有被补写。快照里的 <code>ParserStack.endArray</code> / <code>endObject</code> 弹出之后已经给父级下标加一，缩小版缺的就是同一次递增。</p>
 <nav class="lesson-sections" aria-label="本页内容">
 <a href="#plain">官方在让你找什么</a>
 <a href="#walkthrough">调试循环</a>
@@ -57,7 +58,7 @@
 <p>这个 tag 是上面说的最后一版 Java。上游自己的测试是绿的。失败的 JSONPath 测试是面试副本加上的。用上游熟悉 <code>JsonReader</code>、<code>JsonUtf8Reader</code>、<code>JsonScope</code> 和调试器。不要把上游全绿理解成没有 bug。</p>
 <p>如果工作区里这几个文件已经有未提交改动，先看 <code>git status</code>。那可能是以前的人试过的修改，不是面试原件。</p>
 <h3>这份练习里的缩小版</h3>
-<p>上传里没有完整的 <code>square/moshi</code>，所以练习是一个只认得对象、数组和引号字符串的 reader。它被标成 reconstructed。失败方式和样例描述的一样：数组下标有时错。它不是 Moshi，也不是面试仓库。</p>
+<p>泄漏快照编译不过，所以练习仍是一个只认得对象、数组和引号字符串的 reader。它被标成 reconstructed。失败方式和样例描述的一样：数组下标有时错。它不是 Moshi，也不是面试仓库。</p>
 <pre>cd bug-squash/moshi
 mvn test</pre>
 <p>JDK 17+。有的测试是绿的。走过嵌套数组或对象之后再读路径的测试是红的。先读测试，写下你认为路径应该是什么，再看 <code>JsonReader</code> 和 <code>ParserStack</code>。</p>
@@ -84,6 +85,7 @@ mvn test</pre>
 
 <details class="spoiler">
 <summary>点开才看：缺了哪一次 nextElement</summary>
+<p>泄漏快照没有换进这个目录。它的 <code>JsonScope.java</code> 是空的，编译不过。那份快照里 <code>ParserStack.endArray</code> / <code>endObject</code> 弹出之后已经给父级 <code>pathIndices</code> 加一，<code>JsonReader</code> 会调用它们。缩小版缺的是同一次递增。</p>
 <p><code>JsonReader.endArray</code> 和 <code>endObject</code> 弹出 scope 就返回。上游 Moshi 1.15.1 的 <code>JsonUtf8Reader</code> 在弹出之后做：</p>
 <pre>pathIndices[stackSize - 1]++;</pre>
 <p>加的是<strong>现在栈顶、也就是父级</strong>的下标。官方样例和 <code>bug.pdf</code> 把同一次递增说成一次调用：</p>

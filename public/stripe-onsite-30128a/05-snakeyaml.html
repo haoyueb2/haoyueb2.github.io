@@ -14,7 +14,8 @@
 <a href="index.html">← 全部题目</a>
 <p class="eyebrow">BUG SQUASH · JAVA · 3 帖</p>
 <h1>SnakeYAML</h1>
-<p class="muted">Java 这场更可能抽到的仓库之一。帖数比 Mako 少，但 Mako 是 Python。来源：<code>04-bug-squash.md</code>，练习仓库 <code>bug-squash/snakeyaml/PRACTICE.md</code>。修复在本页最下面，先不要点开。</p>
+<p class="muted">Java 这场更可能抽到的仓库之一。帖数比 Mako 少，但 Mako 是 Python。练习仓库 <code>bug-squash/snakeyaml/PRACTICE.md</code>。main 为 <code>16b2a66</code>。修复在本页最下面，先不要点开。</p>
+<p class="notice"><strong>原文和重构：</strong>这是 1177753 评论区的候选 zip，bug 留在里面，<code>./mvnw test</code> 是红的。泄漏包里没有另一份 SnakeYAML 可以 diff。补上的只有让 <code>./mvnw</code> 能启动的 wrapper 配置，那不是 bug。修复只在 <code>SOLUTION-SPOILER.md</code>。</p>
 <nav class="lesson-sections" aria-label="本页内容">
 <a href="#plain">这轮在考什么</a>
 <a href="#walkthrough">调试循环</a>
@@ -50,7 +51,7 @@
 
 <div class="panel" id="nav">
 <h2>这份仓库怎么走</h2>
-<p>练习目录是 1177753 评论区沙场小兵的 zip：SnakeYAML <code>2.5-SNAPSHOT</code>。没有 <code>.git</code>，没有面试 issue 文本。上游 README 还是库自己的说明。zip 里以前的 <code>target/</code> 没放进来，所以失败名单不会提前躺在报告文件里。</p>
+<p>练习目录是 1177753 评论区沙场小兵的 zip：SnakeYAML <code>2.5-SNAPSHOT</code>。没有 <code>.git</code>，没有面试 issue 文本。上游 README 还是库自己的说明。zip 里以前的 <code>target/</code> 没放进来，所以失败名单不会提前躺在报告文件里。其他题的泄漏包里没有 SnakeYAML 树，所以这一份没有和第二份原文对过，也没有替换里面的文件。</p>
 <p>原 zip 的 <code>./mvnw</code> 缺 <code>.mvn/wrapper/maven-wrapper.properties</code>，命令起不来。练习仓库补了这个文件，只为了能跑，<strong>它不是 bug</strong>。</p>
 <pre>cd bug-squash/snakeyaml
 ./mvnw test
