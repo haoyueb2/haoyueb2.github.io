@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moshi JSONPath · Stripe Onsite</title>
+<link rel="stylesheet" href="style.css?v=onsite-1">
+<script defer src="lesson.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="index.html">← 全部题目</a>
+<p class="eyebrow">BUG SQUASH · JAVA · 1 帖 + 官方示例</p>
+<h1>Moshi JSONPath</h1>
+<p class="muted">brief 里的样例仓库就是它。一手帖只有 1186655（2026-08-19，“经典的Java Moshi”）。练习目录是一个缩小的 reader，不是 square/moshi。修复在页底。</p>
+<nav class="lesson-sections" aria-label="本页内容">
+<a href="#plain">官方在让你找什么</a>
+<a href="#walkthrough">调试循环</a>
+<a href="#nav">两个树分别怎么走</a>
+<a href="#symptom">哪些路径会错</a>
+</nav>
+</header>
+
+<div class="panel" id="plain">
+<h2>官方在让你找什么</h2>
+<p>brief 的 Sample Scenario 是克隆 <a href="https://github.com/square/moshi">square/moshi</a>。原文：</p>
+<blockquote>moshi is a JSON parser/serializer. JSONPath is a way of picking parts out of a JSON structure like XPath for XML or CSS selectors for DOMs/HTML.</blockquote>
+<blockquote>While parsing, you can ask the JsonReader object what the current JSONPath it thinks it’s at is. For arrays, the index is sometimes incorrect.</blockquote>
+<p>brief 在这之后给了 “actual bug” 和 solution diff。准备文档故意不摘那段。本页把位置和改法放在最下面的折叠里。1186655 修完之后被问两个文件怎么连，没答上来，记得这轮反馈是 weak。所以修对一行不够，还要能指着调用关系讲。</p>
+<p>1153239 拿它和 jackson-core 对比 SnakeYAML，说这两道老题的报错比较好定位。1197550 的 jackson-core 只有一句 “20分钟秒了”，没有测试名。官方把 Moshi 写成示例，不表示当天一定是 Moshi。</p>
+</div>
+
+<details id="walkthrough" open>
+<summary>动画：还是同一套假设循环</summary>
+<p class="muted">和 SnakeYAML 页是同一个循环。Moshi 的差别是路径本身就是断言：测试会告诉你期望 <code>$[1][0]</code>，实际印出 <code>$[0][0]</code>。</p>
+<div class="controls">
+<button type="button" id="prev">上一步</button>
+<button type="button" id="play" class="primary">自动播放</button>
+<button type="button" id="next">下一步</button>
+<button type="button" id="reset">重置</button>
+<span id="counter"></span>
+</div>
+<div class="stage" id="diagram"></div>
+<p class="step-label" id="step-title"></p>
+<p class="explain" id="step-text"></p>
+<pre class="output" id="trace"></pre>
+<div class="bar" id="progressbar" role="progressbar" aria-valuemin="1" aria-valuenow="1"><i id="progress"></i></div>
+</details>
+
+<div class="panel" id="nav">
+<h2>两个树分别怎么走</h2>
+<h3>面试当天的仓库</h3>
+<p>准备笔记点名 <code>JsonReader.java</code>、<code>JsonScope.java</code>、<code>ParserStack.java</code>，以及一条提交说明 “Add failing JSONPath tests.” 上游 Moshi 1.15.1 在 <code>JsonUtf8Reader</code> 里用 <code>pathIndices[stackSize - 1]</code> 记数组下标，用 <code>JsonScope.getPath</code> 拼路径。更后面的 Moshi 是 Kotlin。面试示例是 Java 树。</p>
+<pre>git clone --depth 1 --branch 1.15.1 https://github.com/square/moshi.git</pre>
+<p>这个 tag 是上面说的最后一版 Java。上游自己的测试是绿的。失败的 JSONPath 测试是面试副本加上的。用上游熟悉 <code>JsonReader</code>、<code>JsonUtf8Reader</code>、<code>JsonScope</code> 和调试器。不要把上游全绿理解成没有 bug。</p>
+<p>如果工作区里这几个文件已经有未提交改动，先看 <code>git status</code>。那可能是以前的人试过的修改，不是面试原件。</p>
+<h3>这份练习里的缩小版</h3>
+<p>上传里没有完整的 <code>square/moshi</code>，所以练习是一个只认得对象、数组和引号字符串的 reader。它被标成 reconstructed。失败方式和样例描述的一样：数组下标有时错。它不是 Moshi，也不是面试仓库。</p>
+<pre>cd bug-squash/moshi
+mvn test</pre>
+<p>JDK 17+。有的测试是绿的。走过嵌套数组或对象之后再读路径的测试是红的。先读测试，写下你认为路径应该是什么，再看 <code>JsonReader</code> 和 <code>ParserStack</code>。</p>
+<p>能讲清楚的结构，不涉及补丁：</p>
+<ul>
+<li><code>ParserStack</code> 用 scope 数组记住现在在文档、数组还是对象里，用 <code>pathIndices</code> 记住数组下标，用 <code>pathNames</code> 记住对象的字段名。</li>
+<li><code>getPath</code> 从 <code>$</code> 开始。数组 scope 拼 <code>[下标]</code>，对象 scope 拼 <code>.名字</code>。这和 Moshi 的 <code>JsonScope.getPath</code> 是同一形状。</li>
+<li><code>nextElement</code> 把当前 scope 的下标加一。读一个字符串值时会调用它。</li>
+<li>1186655 没答上的 “两个文件怎么 connect”，指的就是 reader 改下标、另一份代码把下标拼进路径。练习里是 <code>JsonReader</code> 调 <code>ParserStack</code>。真仓库里是 <code>JsonUtf8Reader</code> 和 <code>JsonScope</code> / <code>ParserStack</code>。</li>
+</ul>
+</div>
+
+<details id="symptom">
+<summary>缩小版里哪些测试是红的</summary>
+<p>绿的：<code>JsonPathTest.flatArrayIndexesEachString</code>、<code>objectNamesDoNotDependOnTheArrayIndex</code>。平铺数组里的字符串下标是对的，因为读字符串会推进下标。</p>
+<p>红的，父数组停在下标 0：</p>
+<ul>
+<li><code>secondNestedArrayIsIndexOne</code> 期望 <code>$[1][0]</code>，得到 <code>$[0][0]</code></li>
+<li><code>scalarAfterANestedArrayKeepsCounting</code> 期望 <code>$[1]</code>，得到 <code>$[0]</code></li>
+<li><code>secondObjectInAnArrayIsIndexOne</code> 期望 <code>$[1].id</code>，得到 <code>$[0].id</code></li>
+</ul>
+<p>现象可以概括成：当前数组里的字符串没问题；关掉一个嵌套的数组或对象之后，父级没有往前数。这是症状。改哪一行在下面。</p>
+</details>
+
+<details class="spoiler">
+<summary>点开才看：缺了哪一次 nextElement</summary>
+<p><code>JsonReader.endArray</code> 和 <code>endObject</code> 弹出 scope 就返回。上游 Moshi 1.15.1 的 <code>JsonUtf8Reader</code> 在弹出之后做：</p>
+<pre>pathIndices[stackSize - 1]++;</pre>
+<p>加的是<strong>现在栈顶、也就是父级</strong>的下标。官方样例和 <code>bug.pdf</code> 把同一次递增说成一次调用：</p>
+<blockquote>java debug: moshi bug在endobject endarray没有call nextElement.</blockquote>
+<p>缩小版的改法是弹出之后调用 <code>nextElement</code>。那时栈顶已经是父级，<code>nextElement</code> 加的就是父级下标。嵌套的值因此算父级的一个元素，后面的兄弟路径才读得到 1 而不是 0。</p>
+<pre>public void endArray() {
+  skipWhitespace();
+  expect(']');
+  ps.pop();
+  ps.nextElement();
+}
+
+public void endObject() {
+  skipWhitespace();
+  expect('}');
+  ps.pop();
+  ps.nextElement();
+}</pre>
+<p>真仓库上找的是同样少掉的那一次调用，在真正的 <code>endArray</code> / <code>endObject</code> 上，相关文件是准备笔记点名的 <code>ParserStack.java</code>、<code>JsonReader.java</code>、<code>JsonScope.java</code>。</p>
+</details>
+
+<footer><a href="05-snakeyaml.html">← SnakeYAML</a> · <a href="index.html">全部题目</a> · 下一题 <a href="07-partner-routing.html">Partner routing</a></footer>
+</main>
+<script id="lesson-data" type="application/json">{"slug":"bugsquash","steps":[["先读失败断言","期望 $[1][0]，实际 $[0][0]","平铺数组是对的。错的是嵌套结束之后，父数组还停在 0。先把这个差别说出来。"],["说出假设","结束嵌套时，父级的下标没有加一","假设指向一个机制：谁负责加下标，结束数组或对象时有没有叫它。"],["顺着两个文件讲","JsonReader 改栈，ParserStack 拼路径","1186655 被问 file 和 file 怎么 connect。讲的就是读值和拼路径的那两处，不是再背一遍 JSONPath 定义。"],["验证","在 endArray 前后看 pathIndices","只看这一处。字符串值会推进下标，所以平铺测试是绿的，不能因此认为下标逻辑全对。"],["最小修改后再跑嵌套那几条","不必先改无关的解析","官方不要求修完才算过。把路径为什么变成 $[1] 讲清楚，比多改几个文件有用。"]]}</script>
+</body>
+</html>

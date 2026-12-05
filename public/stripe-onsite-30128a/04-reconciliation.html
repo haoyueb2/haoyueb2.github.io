@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clearing-file reconciliation · Stripe Onsite</title>
+<link rel="stylesheet" href="style.css?v=onsite-1">
+<script defer src="code.js"></script>
+<script defer src="lesson.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="index.html">← 全部题目</a>
+<p class="eyebrow">INTEGRATION · 5 帖，另有 1 帖大概率</p>
+<h1>清分文件对账</h1>
+<p class="muted">这是 GitHub issue 上的 clearing file，不是 Team Screen 的 invoice matching。Moon 的 Team Screen 已经考过后者。来源：<code>reconciliation_1_1.zip</code> 的 issue PDF 和 <code>clearing_api_description.md</code>，<code>03-integration.md</code> 第 4 节。练习仓库 <code>problems/reconciliation</code>。</p>
+<nav class="lesson-sections" aria-label="本页内容">
+<a href="#plain">这题在说什么</a>
+<a href="#walkthrough">看动画</a>
+<a href="#parts">分问</a>
+<a href="#say">怎么说、怎么测</a>
+<a href="#code">参考代码</a>
+</nav>
+</header>
+
+<div class="panel" id="plain">
+<h2>这题在说什么</h2>
+<p>支付意图是 JSON。你把它收成一种定宽的清分文件，提交给一个 HTTP 服务。服务按你的 API key 把多次提交看成同一场。之后你去拉银行流水：有的文件已经结算，有的还挂着。你写出一份对账报告，每笔支付一行，标上 PENDING、SETTLED 或 DISPUTE。最后一问打开争议：争议可能发生在结算前，也可能发生在结算后，扣款落在下一笔结算里。</p>
+<p>真服务曾是 <code>https://reconciliation-uw5gplbdim.stripesandbox.com/</code>。issue 说它限速，而且换一把 API key 结果不一定相同。练习只打本地服务，本地是确定的、不限速。文档没写的响应体，练习标了重构。</p>
+<p>issue 建议 Java 的 JSON 用 jsoniter 或 Gson，HTTP 用 OkHttp。1161334（Java，intern）卡在 OkHttp 的 content-type。练习用 Jackson 和 <code>java.net.http</code>。</p>
+<p>问数对不上：zip 里是 4 个 issue，第 4 个写成扩展，“don't feel any pressure”。1176436 写 “solved 3 out of 5”。<code>integration.pdf</code> 有一句 “integration一共三道”。PracHub 说一共 4 part，part 4 明确不要求。练习覆盖 zip 里的四个 issue。</p>
+</div>
+
+<details id="walkthrough" open>
+<summary>动画：文件整段进银行行，争议扣在下一笔</summary>
+<div class="controls">
+<button type="button" id="prev">上一步</button>
+<button type="button" id="play" class="primary">自动播放</button>
+<button type="button" id="next">下一步</button>
+<button type="button" id="reset">重置</button>
+<span id="counter"></span>
+</div>
+<div class="stage" id="diagram"></div>
+<p class="step-label" id="step-title"></p>
+<p class="explain" id="step-text"></p>
+<pre class="output" id="trace"></pre>
+<div class="bar" id="progressbar" role="progressbar" aria-valuemin="1" aria-valuenow="1"><i id="progress"></i></div>
+</details>
+
+<details id="parts">
+<summary>四个 issue，按仓库里的顺序</summary>
+<h3>Part 1 · 读 JSON，加总金额</h3>
+<p>Issue #1：从 <code>payment_intent_fixture_01.json</code> 抽出支付意图，打印金额之和。每项像：</p>
+<pre>{"merchant":"acct_707","amt":91088,"currency":"usd"}</pre>
+<p>金额字段是 <code>amt</code>。fixture 01 的和是 <strong>195796</strong>。<code>merchant</code> 不写进清分文件。</p>
+
+<h3>Part 2a · 收成清分文本</h3>
+<p>Issue #2：读支付意图文件，按清分格式打印。<code>clearing_api_description.md</code> 定义逗号分隔的定宽列：</p>
+<table>
+<thead><tr><th>列</th><th>宽度</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>ARN</td><td>22 位数字</td><td>你选的收单参考号，每笔唯一</td></tr>
+<tr><td>timestamp</td><td>20 位数字</td><td>纪元毫秒。issue 说可以用当前时间。样例文件里，一个文件的每一行用同一个时间戳</td></tr>
+<tr><td>amount</td><td>10 位数字</td><td><code>amt</code>，左边补零</td></tr>
+<tr><td>currency</td><td>3 个字符</td><td>小写。样例全是 <code>usd</code></td></tr>
+</tbody>
+</table>
+<p>样例第一行：</p>
+<pre>0000088544000000000000,00000001699314317603,0000091088,usd</pre>
+<p><code>91088</code> 补成 10 位就是 <code>0000091088</code>。文件以换行结尾。<code>format</code> 接收意图、一个时间戳、和每个意图一个 ARN。</p>
+<p>markdown 里的字节区间（例如 currency <code>[55-58]</code>）是文档自己的下标记法。测试对照的是样例文件：逗号分开、各自那个宽度。</p>
+
+<h3>Part 2b · 提交文件</h3>
+<p>Issue #2：改成用程序提交。同一把 API key 下的文件算同一场。</p>
+<ul>
+<li><code>POST /create_api_key</code>：响应正文就是 key。文档说 key 活 45 分钟。假 key 不过期。</li>
+<li>之后的请求带 <code>Authorization: Bearer &lt;token&gt;</code>。</li>
+<li><code>POST /submit_clearing_file</code>：表单字段 <code>clearing_file_contents</code>。可选的 <code>allow_disputes</code> 是 Part 4。</li>
+<li><code>POST /reset</code>：清掉这场。客户端有这个方法。runner 会调用它，让重跑从空场开始。issue 说你可以 reset，没说必须。<strong>假设</strong> runner 会 reset。</li>
+</ul>
+<p>Issue #2 说网页在接受文件时返回字符串 <code>success</code> 和 HTTP 200。<strong>假设</strong> <code>POST /submit_clearing_file</code> 也返回这个正文。API markdown 没写响应体。</p>
+<p>issue 把一个校验路径拼成 <code>/validate_reconcilation_report</code>（少了一个 i）。API markdown 写的是 <code>/validate_reconciliation_report</code>。<strong>假设</strong> 客户端调用 markdown 的拼法。</p>
+
+<h3>Part 3 · 银行流水</h3>
+<p>Issue #3。3(a) 在 issue 里标了可选，练习仍然测了。文件提交之后 <code>GET /get_bank_account_transactions</code>，打印报告。3(b) 是每提交一个文件就拉一次，再校验。这个 runner 是全部提交完，拉一次，再校验。<strong>假设：</strong> 对这个罐头服务器，最后拉一次就够，它不是一笔一笔结算的。纯函数 <code>Reconciler.report</code> 的测试不走 HTTP。</p>
+<p>Issue #3 的提示，匹配器照做：</p>
+<ul>
+<li>不是每个已提交的文件都已经结算。</li>
+<li>一笔银行流水覆盖一个或多个<strong>连续</strong>的清分文件，按顺序，<strong>不把一个文件拆开</strong>。</li>
+<li>金额是这些文件的和（Part 4 有争议时要扣）。</li>
+<li>银行流水的时间戳晚于它结算的那些文件。</li>
+<li>多个文件可以并成一笔。Part 3 样例：文件 1（195796）加文件 2（806689）等于唯一的银行行 <code>1002485</code>，文件 3 仍是 PENDING。</li>
+</ul>
+<p>报告列，对照 <code>recon_report_01.txt</code>：</p>
+<pre>&lt;22 位 ARN&gt;,&lt;STATUS&gt;,&lt;8 位银行号&gt;</pre>
+<p><code>STATUS</code> 是 <code>PENDING</code>、<code>SETTLED</code> 或 <code>DISPUTE</code>，这三个词都已经是 7 个字符。未结算的银行号是 <code>00000000</code>。markdown 把银行号那一列的区间写成 <code>[0-8]</code>，和第一列的区间重复了。测试以样例报告为准。</p>
+<p><code>POST /validate_reconciliation_report</code>，表单字段 <code>reconciliation_report_contents</code>。issue 说响应会指出对错，没给 schema。<strong>重构的响应：</strong> HTTP 200 且 <code>{"ok":true}</code> 表示和服务器的报告一致，否则 <code>{"ok":false}</code>。罐头服务器返回样例银行流水，不自己重算结算，避免假装那个不确定的 sandbox 只有一种批次大小。</p>
+
+<h3>Part 4 · 争议</h3>
+<p>Issue #4：</p>
+<blockquote>You can enable disputes in a clearing file by POST-ing to /submit_clearing_file with an additional form field allow_disputes=true.<br>/get_disputes : GET from this endpoint to get a list of disputes</blockquote>
+<blockquote>Note that disputes can come after a clearing batch has been settled. When a dispute comes before settlement, the settlement will not include the dispute; when the dispute comes after the settlement, it will be deducted from the next settlement.</blockquote>
+<p>争议行是 <code>银行号, ARN, 金额, 币种</code>。markdown 说这个银行号是扣款发生的那笔流水，一笔支付要么全额争议要么没有。报告那一列却是 “the bank account transaction that the payment intent was originally settled in.” 两句话指的不是同一笔银行流水。</p>
+<p>Part 4 样例只有一行银行流水 <code>1993021</code>。那是 fixture 01+02+03（2255653）减去六笔争议（262632）。<code>disputes_01.txt</code> 里每个被争议的 ARN，在 <code>recon_report_02.txt</code> 里都是 <code>DISPUTE</code>，银行号都是这一笔；三个文件里其余支付是 <code>SETTLED</code>。匹配器因此取<strong>还没结算的文件的最短前缀</strong>，使得这些文件的金额减去“被这笔银行流水扣除的争议”等于银行金额。</p>
+<p>样例只有一笔银行流水，看不出“从下一笔结算里扣”。练习加了<strong>重构的第二组</strong>：文件 A 单独在银行 <code>AAAAAAAA</code> 结清。之后对 A 里一笔支付的争议，从银行 <code>BBBBBBBB</code> 扣除，而 <code>BBBBBBBB</code> 同时也结清文件 B。报告仍写 A 当初的银行号：</p>
+<pre>0000000000000000000001,DISPUTE,AAAAAAAA
+0000000000000000000002,SETTLED,BBBBBBBB</pre>
+<p>最短前缀是<strong>假设</strong>。issue 说文件连续、不拆开。它没说两个前缀金额都相等时选哪个。样例只有唯一匹配。</p>
+<p>样例全是 <code>usd</code>。issue 没说混合币种怎么分批。匹配器拒绝前缀里出现和银行行不同的币种。</p>
+<p><code>clearing_file_03.txt</code> 是<strong>重构的</strong>：zip 里没有第三个清分文件，但两份报告都有 26 个从 <code>0000079477200000000000</code> 起的 ARN，fixture 03 有 26 笔金额对得上被争议的行。时间戳 <code>1699314320614</code> 选在文件 2 之后、样例银行流水之前。它不在 zip 里。</p>
+</details>
+
+<details id="say">
+<summary>面试里怎么说、写哪些测试</summary>
+<ol>
+<li>先读 issue 和 API markdown，把路径抄下来。发现 <code>reconcilation</code> 和 <code>reconciliation</code> 两个拼法时，问面试官或对照能 200 的那条，不要默默用错的。</li>
+<li>金额用整数的最小货币单位，不要用浮点。195796 和 806689 相加应正好是 1002485。</li>
+<li>匹配时说：“我从还没结算的第一份文件开始，试最短的连续前缀。文件不拆开。银行时间必须晚于这些文件。对上了就整段标成这笔银行流水。”</li>
+<li>争议说两句：“扣款可能发生在下一笔结算，所以算银行金额时要把这笔银行号上的争议减去。报告里的银行号仍是当初结算这笔支付的那一笔。状态写成 DISPUTE。”</li>
+<li>Java 提交用表单，<code>Content-Type: application/x-www-form-urlencoded</code>，字段名 <code>clearing_file_contents</code>。1161334 的坑在这里。</li>
+</ol>
+<p>测试：fixture 01 的和是 195796。格式化后 ARN 22 位、时间 20 位、金额 10 位、币种 3 位，行尾有换行。Part 3：文件 1+2 对应 1002485，文件 3 的每一行是 <code>PENDING,00000000</code>。Part 4 样例：争议 ARN 是 DISPUTE，其余 SETTLED，银行金额 1993021。再跑重构的那组，确认报告银行号是 AAAAAAAA，即使钱是从 BBBBBBBB 扣的。</p>
+</details>
+
+<section id="code">
+<h2>参考 Java</h2>
+<p class="source"><code>solutions/.../reconciliation/</code>。最短前缀、reset、校验响应体，都在题面页标过假设。</p>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>Part 1 · PaymentIntents.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="13" data-end="26" data-note="文件必须是 JSON 数组。每项读 merchant、amt、currency。amt 用 asLong，保持整数。">文件必须是 JSON 数组</button>
+<button type="button" class="reference-step" data-start="28" data-end="34" data-note="求和只加 amt。merchant 不参与。fixture 01 得到 195796。">求和只加 amt</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.reconciliation;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class PaymentIntents {
+  private final ObjectMapper mapper = new ObjectMapper();
+
+  public List&lt;PaymentIntent&gt; read(Path json) throws IOException {
+    JsonNode root = mapper.readTree(json.toFile());
+    if (!root.isArray()) {
+      throw new IOException(&quot;Payment intent file must be a JSON array: &quot; + json);
+    }
+    List&lt;PaymentIntent&gt; intents = new ArrayList&lt;&gt;();
+    for (JsonNode node : root) {
+      intents.add(new PaymentIntent(
+          node.path(&quot;merchant&quot;).asText(),
+          node.path(&quot;amt&quot;).asLong(),
+          node.path(&quot;currency&quot;).asText()));
+    }
+    return intents;
+  }
+
+  public long sumAmounts(List&lt;PaymentIntent&gt; intents) {
+    long sum = 0;
+    for (PaymentIntent intent : intents) {
+      sum += intent.amount();
+    }
+    return sum;
+  }
+}
+</code></pre>
+</section>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>Part 2a · ClearingFileFormatter.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="7" data-end="38" data-note="一个意图配一个 ARN。时间戳和金额按宽度补零，币种必须是 3 个字符，ARN 必须是 22 位数字。每一行四个字段加换行。同一个时间戳用于这次调用里的每一行，和样例文件一致。">一个意图配一个 ARN</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.reconciliation;
+
+import java.util.List;
+import java.util.Locale;
+
+public final class ClearingFileFormatter {
+  public String format(List&lt;PaymentIntent&gt; intents, long timestampMillis, List&lt;String&gt; arns) {
+    if (intents.size() != arns.size()) {
+      throw new IllegalArgumentException(&quot;Need one ARN per payment intent&quot;);
+    }
+    if (timestampMillis &lt; 0) {
+      throw new IllegalArgumentException(&quot;Timestamp must be a non-negative epoch millis value&quot;);
+    }
+    String timestamp = String.format(Locale.ROOT, &quot;%020d&quot;, timestampMillis);
+    StringBuilder out = new StringBuilder();
+    for (int i = 0; i &lt; intents.size(); i++) {
+      PaymentIntent intent = intents.get(i);
+      String arn = arns.get(i);
+      if (!arn.matches(&quot;[0-9]{22}&quot;)) {
+        throw new IllegalArgumentException(&quot;ARN must be 22 digits: &quot; + arn);
+      }
+      if (intent.currency() == null || intent.currency().length() != 3) {
+        throw new IllegalArgumentException(&quot;Currency must be 3 characters&quot;);
+      }
+      if (intent.amount() &lt; 0 || intent.amount() &gt; 9_999_999_999L) {
+        throw new IllegalArgumentException(&quot;Amount does not fit in 10 digits: &quot; + intent.amount());
+      }
+      out.append(arn)
+          .append(&#x27;,&#x27;)
+          .append(timestamp)
+          .append(&#x27;,&#x27;)
+          .append(String.format(Locale.ROOT, &quot;%010d&quot;, intent.amount()))
+          .append(&#x27;,&#x27;)
+          .append(intent.currency())
+          .append(&#x27;\n&#x27;);
+    }
+    return out.toString();
+  }
+}
+</code></pre>
+</section>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>Part 2b 和之后的 HTTP · ClearingClient.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="22" data-end="24" data-note="创建 key：POST，响应正文 trim 之后就是 token。">创建 key：POST</button>
+<button type="button" class="reference-step" data-start="26" data-end="31" data-note="reset 清场。runner 会调。issue 没要求必须调。">reset 清场</button>
+<button type="button" class="reference-step" data-start="33" data-end="44" data-note="提交清分文件。表单字段名是 clearing_file_contents。只有 Part 4 才加 allow_disputes=true。">提交清分文件</button>
+<button type="button" class="reference-step" data-start="46" data-end="52" data-note="拉银行流水和争议，都是 GET，带 Bearer。">拉银行流水和争议</button>
+<button type="button" class="reference-step" data-start="54" data-end="59" data-note="校验报告。路径用 markdown 的 validate_reconciliation_report，不用 issue 里少了一个 i 的拼法。">校验报告</button>
+<button type="button" class="reference-step" data-start="61" data-end="79" data-note="有表单就用 application/x-www-form-urlencoded。有 key 就放 Authorization。这是 1161334 那类 Java 报告里容易写错的地方。">有表单就用 application/x-www-form-urlenco</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.reconciliation;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public final class ClearingClient {
+  private final URI baseUrl;
+  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+
+  public ClearingClient(URI baseUrl) {
+    this.baseUrl = baseUrl;
+  }
+
+  public String createApiKey() throws IOException {
+    return send(&quot;POST&quot;, &quot;/create_api_key&quot;, null, null).body().trim();
+  }
+
+  public void reset(String apiKey) throws IOException {
+    HttpResult result = send(&quot;POST&quot;, &quot;/reset&quot;, apiKey, null);
+    if (result.status() &lt; 200 || result.status() &gt;= 300) {
+      throw new IOException(&quot;reset failed: HTTP &quot; + result.status());
+    }
+  }
+
+  public void submitClearingFile(String apiKey, String clearingFileContents, boolean allowDisputes)
+      throws IOException {
+    Map&lt;String, String&gt; form = new LinkedHashMap&lt;&gt;();
+    form.put(&quot;clearing_file_contents&quot;, clearingFileContents);
+    if (allowDisputes) {
+      form.put(&quot;allow_disputes&quot;, &quot;true&quot;);
+    }
+    HttpResult result = send(&quot;POST&quot;, &quot;/submit_clearing_file&quot;, apiKey, form);
+    if (result.status() &lt; 200 || result.status() &gt;= 300) {
+      throw new IOException(&quot;submit_clearing_file failed: HTTP &quot; + result.status() + &quot; &quot; + result.body());
+    }
+  }
+
+  public String getBankAccountTransactions(String apiKey) throws IOException {
+    return send(&quot;GET&quot;, &quot;/get_bank_account_transactions&quot;, apiKey, null).body();
+  }
+
+  public String getDisputes(String apiKey) throws IOException {
+    return send(&quot;GET&quot;, &quot;/get_disputes&quot;, apiKey, null).body();
+  }
+
+  public ValidationResult validateReport(String apiKey, String reconciliationReport) throws IOException {
+    Map&lt;String, String&gt; form = new LinkedHashMap&lt;&gt;();
+    form.put(&quot;reconciliation_report_contents&quot;, reconciliationReport);
+    HttpResult result = send(&quot;POST&quot;, &quot;/validate_reconciliation_report&quot;, apiKey, form);
+    return new ValidationResult(result.status(), result.body());
+  }
+
+  private HttpResult send(String method, String path, String apiKey, Map&lt;String, String&gt; form) throws IOException {
+    HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint(path)).timeout(Duration.ofSeconds(10));
+    if (apiKey != null) {
+      builder.header(&quot;Authorization&quot;, &quot;Bearer &quot; + apiKey);
+    }
+    if (form == null) {
+      builder.method(method, HttpRequest.BodyPublishers.noBody());
+    } else {
+      builder.header(&quot;Content-Type&quot;, &quot;application/x-www-form-urlencoded&quot;);
+      builder.method(method, HttpRequest.BodyPublishers.ofString(encode(form)));
+    }
+    try {
+      HttpResponse&lt;String&gt; response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+      return new HttpResult(response.statusCode(), response.body());
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IOException(&quot;Interrupted calling &quot; + path, e);
+    }
+  }
+
+  private URI endpoint(String path) {
+    String root = baseUrl.toString();
+    if (root.endsWith(&quot;/&quot;)) {
+      root = root.substring(0, root.length() - 1);
+    }
+    return URI.create(root + path);
+  }
+
+  private static String encode(Map&lt;String, String&gt; form) {
+    StringBuilder body = new StringBuilder();
+    for (var field : form.entrySet()) {
+      if (body.length() &gt; 0) {
+        body.append(&#x27;&amp;&#x27;);
+      }
+      body.append(URLEncoder.encode(field.getKey(), StandardCharsets.UTF_8));
+      body.append(&#x27;=&#x27;);
+      body.append(URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8));
+    }
+    return body.toString();
+  }
+
+  private record HttpResult(int status, String body) {}
+}
+</code></pre>
+</section>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>匹配 · Reconciler.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="19" data-end="50" data-note="文件保持提交顺序。对每一笔银行流水，从还没结算的位置试最短前缀。前缀里任何一行的时间不早于银行时间，就停止，因为更长只会更晚。币种不一致就跳过这个长度。净额等于银行金额才把这一段标成这笔银行号。对不上就抛异常，不偷偷拆文件。">文件保持提交顺序</button>
+<button type="button" class="reference-step" data-start="52" data-end="75" data-note="写报告。还没被任何银行行覆盖的文件是 PENDING，银行号 00000000。ARN 出现在争议列表里就是 DISPUTE，否则 SETTLED。报告上的银行号是 settledBy，也就是当初结算它的那一笔，不是后来扣款的那一笔。">写报告</button>
+<button type="button" class="reference-step" data-start="78" data-end="98" data-note="从净额里减去的，是银行号等于当前这笔、而且 ARN 落在“这段前缀或更早已经结算的文件”里的争议。这样，结算前的争议会从这一笔扣除，结算后的争议会从下一笔扣除。">从净额里减去的</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.reconciliation;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Matches clearing files to bank transactions.
+ *
+ * Files stay in submission order and are never split. Each bank transaction takes the
+ * shortest prefix of the still-unsettled files whose net amount equals the transaction:
+ * sum of those files, minus disputes that this transaction deducts. A deducted dispute
+ * may name a payment in the prefix (dispute known before settlement) or a payment already
+ * settled by an earlier transaction (dispute deducted from the next settlement).
+ * The report&#x27;s bank id is the transaction that originally settled the payment.
+ */
+public final class Reconciler {
+  public String report(List&lt;String&gt; clearingFilesInOrder, String bankAccountTransactions, String disputes) {
+    List&lt;ClearingFile&gt; files = new ArrayList&lt;&gt;();
+    for (String text : clearingFilesInOrder) {
+      files.add(parseFile(text));
+    }
+    List&lt;BankTxn&gt; banks = parseBanks(bankAccountTransactions);
+    List&lt;Dispute&gt; disputeList = parseDisputes(disputes == null ? &quot;&quot; : disputes);
+    String[] settledBy = new String[files.size()];
+    int nextFile = 0;
+    for (BankTxn bank : banks) {
+      boolean matched = false;
+      for (int end = nextFile + 1; end &lt;= files.size(); end++) {
+        List&lt;ClearingFile&gt; prefix = files.subList(nextFile, end);
+        if (prefix.stream().anyMatch(file -&gt; file.timestamp() &gt;= bank.timestamp())) {
+          break;
+        }
+        if (prefix.stream().anyMatch(file -&gt; file.lines().stream().anyMatch(line -&gt; !line.currency().equals(bank.currency())))) {
+          continue;
+        }
+        long net = amount(prefix) - deducted(bank, prefix, files.subList(0, nextFile), disputeList);
+        if (net == bank.amount()) {
+          for (int i = nextFile; i &lt; end; i++) {
+            settledBy[i] = bank.id();
+          }
+          nextFile = end;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        throw new IllegalStateException(&quot;No consecutive clearing files match bank transaction &quot; + bank.id());
+      }
+    }
+    Set&lt;String&gt; disputedArns = new HashSet&lt;&gt;();
+    for (Dispute dispute : disputeList) {
+      disputedArns.add(dispute.arn());
+    }
+    StringBuilder report = new StringBuilder();
+    for (int i = 0; i &lt; files.size(); i++) {
+      String bankId = settledBy[i];
+      for (PaymentLine line : files.get(i).lines()) {
+        String status;
+        String reportedBank;
+        if (bankId == null) {
+          status = &quot;PENDING&quot;;
+          reportedBank = &quot;00000000&quot;;
+        } else if (disputedArns.contains(line.arn())) {
+          status = &quot;DISPUTE&quot;;
+          reportedBank = bankId;
+        } else {
+          status = &quot;SETTLED&quot;;
+          reportedBank = bankId;
+        }
+        report.append(line.arn()).append(&#x27;,&#x27;).append(status).append(&#x27;,&#x27;).append(reportedBank).append(&#x27;\n&#x27;);
+      }
+    }
+    return report.toString();
+  }
+
+  private static long deducted(
+      BankTxn bank, List&lt;ClearingFile&gt; prefix, List&lt;ClearingFile&gt; alreadySettled, List&lt;Dispute&gt; disputes) {
+    Set&lt;String&gt; inScope = new HashSet&lt;&gt;();
+    for (ClearingFile file : prefix) {
+      for (PaymentLine line : file.lines()) {
+        inScope.add(line.arn());
+      }
+    }
+    for (ClearingFile file : alreadySettled) {
+      for (PaymentLine line : file.lines()) {
+        inScope.add(line.arn());
+      }
+    }
+    long sum = 0;
+    for (Dispute dispute : disputes) {
+      if (dispute.bankId().equals(bank.id()) &amp;&amp; inScope.contains(dispute.arn())) {
+        sum += dispute.amount();
+      }
+    }
+    return sum;
+  }
+
+  private static long amount(List&lt;ClearingFile&gt; files) {
+    long sum = 0;
+    for (ClearingFile file : files) {
+      for (PaymentLine line : file.lines()) {
+        sum += line.amount();
+      }
+    }
+    return sum;
+  }
+
+  private static ClearingFile parseFile(String text) {
+    List&lt;PaymentLine&gt; lines = new ArrayList&lt;&gt;();
+    for (String raw : text.split(&quot;\n&quot;, -1)) {
+      if (raw.isEmpty()) {
+        continue;
+      }
+      String[] columns = raw.split(&quot;,&quot;, -1);
+      if (columns.length != 4) {
+        throw new IllegalArgumentException(&quot;Clearing row needs 4 columns: &quot; + raw);
+      }
+      lines.add(new PaymentLine(columns[0], Long.parseLong(columns[1]), Long.parseLong(columns[2]), columns[3]));
+    }
+    if (lines.isEmpty()) {
+      throw new IllegalArgumentException(&quot;Clearing file has no rows&quot;);
+    }
+    return new ClearingFile(lines);
+  }
+
+  private static List&lt;BankTxn&gt; parseBanks(String text) {
+    List&lt;BankTxn&gt; banks = new ArrayList&lt;&gt;();
+    if (text == null || text.isBlank()) {
+      return banks;
+    }
+    for (String raw : text.split(&quot;\n&quot;, -1)) {
+      if (raw.isEmpty()) {
+        continue;
+      }
+      String[] columns = raw.split(&quot;,&quot;, -1);
+      banks.add(new BankTxn(columns[0], Long.parseLong(columns[1]), Long.parseLong(columns[2]), columns[3]));
+    }
+    return banks;
+  }
+
+  private static List&lt;Dispute&gt; parseDisputes(String text) {
+    List&lt;Dispute&gt; disputes = new ArrayList&lt;&gt;();
+    if (text.isBlank()) {
+      return disputes;
+    }
+    for (String raw : text.split(&quot;\n&quot;, -1)) {
+      if (raw.isEmpty()) {
+        continue;
+      }
+      String[] columns = raw.split(&quot;,&quot;, -1);
+      disputes.add(new Dispute(columns[0], columns[1], Long.parseLong(columns[2]), columns[3]));
+    }
+    return disputes;
+  }
+
+  private record PaymentLine(String arn, long timestamp, long amount, String currency) {}
+
+  private record ClearingFile(List&lt;PaymentLine&gt; lines) {
+    long timestamp() {
+      long max = 0;
+      for (PaymentLine line : lines) {
+        max = Math.max(max, line.timestamp());
+      }
+      return max;
+    }
+  }
+
+  private record BankTxn(String id, long timestamp, long amount, String currency) {}
+
+  private record Dispute(String bankId, String arn, long amount, String currency) {}
+}
+</code></pre>
+</section>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>把 HTTP 和匹配接起来 · ReconciliationRunner.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="9" data-end="25" data-note="拿 key，reset，按顺序提交，再拉一次银行流水。允许争议时才拉争议列表。本地服务器不逐次结算，所以没有在每个文件之后各拉一次。issue 的 3(b) 写的是每次提交后拉取。真服务如果是增量结算，要改成提交一次拉一次。校验不通过就抛异常，不把失败报告当成成功。">拿 key</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.reconciliation;
+
+import java.io.IOException;
+import java.util.List;
+
+public final class ReconciliationRunner {
+  private final Reconciler reconciler = new Reconciler();
+
+  public String submitAndReconcile(ClearingClient client, List&lt;String&gt; clearingFiles, boolean allowDisputes)
+      throws IOException {
+    String apiKey = client.createApiKey();
+    client.reset(apiKey);
+    for (String clearingFile : clearingFiles) {
+      client.submitClearingFile(apiKey, clearingFile, allowDisputes);
+    }
+    String bankTransactions = client.getBankAccountTransactions(apiKey);
+    String disputes = allowDisputes ? client.getDisputes(apiKey) : &quot;&quot;;
+    String report = reconciler.report(clearingFiles, bankTransactions, disputes);
+    ValidationResult validation = client.validateReport(apiKey, report);
+    if (!validation.accepted()) {
+      throw new IOException(&quot;Reconciliation report was rejected: HTTP &quot;
+          + validation.statusCode() + &quot; &quot; + validation.body());
+    }
+    return report;
+  }
+}
+</code></pre>
+</section>
+</section>
+
+<footer><a href="03-request-replay.html">← Request Replay</a> · <a href="index.html">全部题目</a> · 下一题 <a href="05-snakeyaml.html">SnakeYAML</a></footer>
+</main>
+<script id="lesson-data" type="application/json">{"slug":"reconciliation","steps":[["先加金额，不写商户","fixture 01 的 amt 之和 = 195796","JSON 里有 merchant。清分文件没有这一列。金额是整数的最小货币单位。"],["收成定宽的一行","ARN 22 位，时间 20 位，金额 10 位，币种 3 位","91088 写成 0000091088。一个文件里的每一行可以用同一个时间戳。行尾有换行。"],["同一把 key 下提交","POST /submit_clearing_file","表单字段 clearing_file_contents。Java 报告里 content-type 是坑。同一把 API key 的文件算同一场。"],["连续文件合成一笔银行流水","195796 + 806689 = 1002485","文件 1 和文件 2 整段进入这一行。文件 3 还是 PENDING，银行号 00000000。不把一个文件拆进两笔流水。银行时间晚于这些文件。"],["争议可能扣在下一笔","报告银行号仍是当初结算的那一笔","结算前的争议不进这一笔的金额。结算后的争议从下一笔结算里扣。状态写成 DISPUTE。样例只有一笔银行流水，看不出“下一笔”；练习另造了一组来对着这句话。"]]}</script>
+</body>
+</html>

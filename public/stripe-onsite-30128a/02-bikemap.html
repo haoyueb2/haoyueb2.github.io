@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BikeMap · Stripe Onsite</title>
+<link rel="stylesheet" href="style.css?v=onsite-1">
+<script defer src="code.js"></script>
+<script defer src="lesson.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="index.html">← 全部题目</a>
+<p class="eyebrow">INTEGRATION · 24 帖</p>
+<h1>BikeMap</h1>
+<p class="muted">Integration 里报告最多的题。最近 1197655，2026-11-20。来源：<code>03-integration.md</code>，<code>bike.pdf</code>（1198664 汇编），练习仓库 <code>problems/bikemap</code>。</p>
+<nav class="lesson-sections" aria-label="本页内容">
+<a href="#plain">这题在说什么</a>
+<a href="#walkthrough">看动画</a>
+<a href="#parts">分问</a>
+<a href="#say">怎么说、怎么测</a>
+<a href="#code">参考代码</a>
+</nav>
+</header>
+
+<div class="panel" id="plain">
+<h2>这题在说什么</h2>
+<p>仓库里有一段骑行轨迹，GeoJSON。你读出坐标，向一个 static map 服务发 HTTP POST，把返回的图片存成 PNG。后面的问在同一张图上加起点终点、一段一段变色的线，再加地标。</p>
+<p>候选人描述的 README 写：仓库里有多个 issue，面试官会指定做哪几个，不必全做。Java 报告里，面试官有时只布置大约三问。<strong>1186680</strong>（Java）：“只写了一问，因为是拿java写的比较繁琐，面试官觉得一问也可以，他说如果是python，要求会更高。”<strong>1186655</strong>：“java选手勉强做完了3个part，第三个part有一点小bug但是问题不大。”<strong>1104177</strong>（NG，Java）第三 part 没写完，通过了。</p>
+<p>练习把请求发到测试自己起的本地服务，不访问真的地图。报告里的地址有两个：1191170 写 <code>https://staticmap.stripesandbox.com/map.png</code>；旧笔记指向 <code>https://stripe-bikemap.appspot.com/map.png</code>。以面试当天文档为准。</p>
+<p><code>bike.pdf</code> 说服务基于 <a href="https://github.com/Luzifer/staticmap">Luzifer/staticmap</a>，“但可能改了下”。下面的 JSON 字段来自那份汇编，不是从 Luzifer 当前 README 抄的，也不是粘贴的官方 schema。</p>
+</div>
+
+<details id="walkthrough" open>
+<summary>动画：GeoJSON 到请求，线段在端点上接上</summary>
+<div class="controls">
+<button type="button" id="prev">上一步</button>
+<button type="button" id="play" class="primary">自动播放</button>
+<button type="button" id="next">下一步</button>
+<button type="button" id="reset">重置</button>
+<span id="counter"></span>
+</div>
+<div class="stage" id="diagram"></div>
+<p class="step-label" id="step-title"></p>
+<p class="explain" id="step-text"></p>
+<pre class="output" id="trace"></pre>
+<div class="bar" id="progressbar" role="progressbar" aria-valuemin="1" aria-valuenow="1"><i id="progress"></i></div>
+</details>
+
+<details id="parts">
+<summary>分问：按报告里揭开的顺序</summary>
+<h3>Part 1 · 读轨迹，看前十个点</h3>
+<p>1191170 的题意整理：读 <code>ride-simple.json</code>，打印前十个坐标。完整英文题面帖主说没保存。<code>bike.pdf</code> 描述文件：</p>
+<blockquote>文件顶层是 FeatureCollection；本题轨迹位于 features[0] 的 geometry 中，类型为 LineString，坐标数组位于 features[0]["geometry"]["coordinates"]。<br>GeoJSON 坐标顺序是 [longitude, latitude]，即经度在前、纬度在后。</blockquote>
+<p>汇编说本地文件有 495 个坐标，所以 494 段。第一个点是 <code>[-122.2851, 47.55126]</code>，换成地图请求就是 <code>{"lat": 47.55126, "lon": -122.2851}</code>。</p>
+<p><strong>练习文件 <code>ride-practice.json</code> 是重构的。</strong> 25 个点，不是 495。第 0 点用了上面那个坐标，后面每步 0.01 度，方便看第 3、4 问。第三个数当海拔（10、11、13…）。GeoJSON 允许第三个数；拿它当海拔是假设，和 1193308 比较 <code>landmark["altitude"]</code> 与 <code>path["altitude"]</code> 对得上。原文件 <code>ride-altitude-timestamp-name.json</code> 不在上传里。</p>
+<p>面试打印前十个。练习的 <code>read</code> 返回全部点，测试对 <code>subList(0, 10)</code> 做断言。</p>
+
+<h3>Part 2 · POST 一张没有线和点的图，存 PNG</h3>
+<p>1191170 写成题目原文：</p>
+<blockquote>Write a program that sends an HTTP POST request with a JSON request body to staticmap at<br>Save the binary response image data to bikemap2.png.</blockquote>
+<p>请求体（1191170，1161500 又写了一次）：</p>
+<pre>{
+  "center": { "lat": 47.579, "lon": -122.31 },
+  "width": 400,
+  "height": 600,
+  "zoom": 13
+}</pre>
+<p>和 <code>staticmap_example.json</code> 的 center、宽、高、zoom 相同。没有 markers，没有 paths。</p>
+<p>响应是 PNG 字节，不是 JSON。<code>bike.pdf</code> 对 Python 特别写了：存 <code>response.content</code>，不要 <code>response.json()</code>。1179752 就是卡在不知道怎么存二进制。非 2xx 在练习里抛 <code>IOException</code>。</p>
+
+<h3>Part 3 · 起点、终点，蓝棕交替的线</h3>
+<p>1191170，题目原文：</p>
+<blockquote>Plot the following Markers on the map:<br>The first coordinate: a "white" marker labeled Start.<br>The last coordinate: a "blue" marker labeled Stripe.<br>Plot a series of contiguous Paths on the map:<br>Draw a "blue" path through the first ten line segments between the coordinates.<br>Draw a "brown" path through the second ten line segments between the coordinates.<br>Continue alternating blue and brown until you've used all the coordinates.</blockquote>
+<p>1193308 点出用词：</p>
+<blockquote>第三问要求paths在蓝色和棕色之间切换，但他原文用的是"segment"而不是"node"，所以其实是要求前一段的path和后一段的path之间应该需要连上的</blockquote>
+<p><strong>十段线需要十一个点。</strong> 下一条 path 的第一个点就是上一条的最后一个点，线才不会断开。剩下不足十段也要画。25 个点的练习轨迹：</p>
+<table>
+<thead><tr><th>Path</th><th>颜色</th><th>下标</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>blue</td><td>0 到 10</td></tr>
+<tr><td>2</td><td>brown</td><td>10 到 20</td></tr>
+<tr><td>3</td><td>blue</td><td>20 到 24</td></tr>
+</tbody>
+</table>
+<p>如果误做成每 10 个点一条、互不重叠，下标会是 0–9、10–19、20–24，点 10 和点 20 只属于后一条，地图上会断开。</p>
+<p>字段名来自 <code>bike.pdf</code> 的 “Part 3 的请求结构与边界”：marker 有 <code>color</code>、<code>label</code>、<code>coord</code>（里面 <code>lat</code> / <code>lon</code>）；path 有 <code>color</code> 和 <code>positions</code>。汇编里有一段 Python，用 <code>positions[i:i+11]</code>、步长 10。那段被标成摘录，不是面试提交记录。练习采用这个形状，因为它是材料里唯一具体的 schema，也对得上英文题面。center、宽、高、zoom 与 Part 2 相同。面试存 <code>bikemap3.png</code>。</p>
+
+<h3>Part 4 · 地标和轨迹上最近的点</h3>
+<p>三份一手描述对不上：</p>
+<table>
+<thead><tr><th>来源</th><th>记得的内容</th></tr></thead>
+<tbody>
+<tr><td>1162397</td><td>读 <code>landmarks.json</code>，标出地标，再标每个地标在路线上最近的点。Part 5 “不用做 好像挺复杂算速度的”。</td></tr>
+<tr><td>1193894</td><td>给了地标和 haversine。每个地标到路径的最近距离。做了大约一半。</td></tr>
+<tr><td>1193308</td><td>本地 <code>landmark.json</code>，材料里有 <code>getdistance</code>。每个地标连到最近的轨迹点。地标海拔高于该点则红，否则绿。</td></tr>
+</tbody>
+</table>
+<p><strong>练习的假设</strong>取 1193308 和 1193894 重叠的部分，颜色只用 1193308，因为只有这一份给了颜色：</p>
+<ul>
+<li>距离是球面 haversine，半径 6371 km。<strong>半径是重构的。</strong> 1193894 只说了 haversine。1193308 说仓库提供了 <code>getdistance</code>，不是让你自己写公式。距离相同取更早的下标，这也是重构的。</li>
+<li>连线是一条两个点的 path：先地标，再轨迹点。顺序是重构的。</li>
+<li>连线颜色，以及这两个额外 marker 的颜色：地标海拔严格更高为红，否则绿。</li>
+<li>标签：地标用它的 <code>name</code>，轨迹点用 <code>"nearest " + name</code>。1162397 只说两边都要标，没给文字。</li>
+<li>Part 3 的起点终点和骑行 path 留在请求里。地标和连线接在后面。</li>
+<li><code>landmarks-practice.json</code> 是重构的。报告没写经纬度的键名。练习用 <code>name</code>、<code>latitude</code>、<code>longitude</code>、<code>altitude</code>。“Landmark High” 靠近下标 3 且更高，连线为红。“Landmark Low” 靠近下标 15 且更低，连线为绿。</li>
+</ul>
+
+<h3>Part 5 · 有人提到，练习不测</h3>
+<p>1162397：第 5 问像是算速度，面试官说不用做。1158936 做到 4.5/5，提到要把字符串时间戳转成时间，自己不确定。 <code>bike.pdf</code> 里一行没署名：</p>
+<blockquote>p4：加更多field，预处理altitude来plot local max<br>p5：计算速度，不同速度以不同颜色plot</blockquote>
+<p>这行把 Part 4 说成海拔局部最大，和上面的地标报告冲突。速度没有公式，也没有颜色表。练习不为它写测试。</p>
+</details>
+
+<details id="say">
+<summary>面试里怎么说、写哪些测试</summary>
+<ol>
+<li>读文档再写。先确认 URL、坐标顺序、响应是不是图片字节。</li>
+<li>说出来：“GeoJSON 是经度在前。我转成 lat/lon 再放进请求，避免地图偏到别处。”</li>
+<li>Part 3 说出来：“原文是 segment。十段要十一个点，下一条从上一末点开始，否则线是断的。”然后用 25 个点的小例子数一遍 0–10、10–20、20–24。</li>
+<li>Part 4 先问颜色和距离函数是不是材料里已经有。1193308 的 <code>getdistance</code> 和 1193894 的 “自己用 haversine” 不是同一件事。没问就按文档里现成的函数。</li>
+<li>Java 会比 Python 啰嗦。先让 Part 2 的 POST 和写文件跑通，再加 marker。报告里面试官接受做到第 3 问。</li>
+</ol>
+<p>值得当场跑的检查：前十个点的纬度和经度没有对调；Part 2 的文件以 PNG 魔数开头（<code>89 50 4E 47</code>），不是 <code>{</code>；Part 3 相邻 path 的首尾坐标相同；最后不足十段的尾巴还在；非 2xx 不把错误正文当成图片保存。</p>
+</details>
+
+<section id="code">
+<h2>参考 Java</h2>
+<p class="source"><code>solutions/.../bikemap/</code>。JSON 用 Jackson。HTTP 用 <code>java.net.http</code>。面试材料常写 OkHttp。客户端可以换，字段和字节处理不要换。</p>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>Part 1 · RideReader.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="14" data-end="31" data-note="只取 features[0].geometry.coordinates。每个点第 0 个数是经度，第 1 个数是纬度，存进 LatLon 时换成纬度在前。有第三个数就当作海拔，没有就空。练习文件是 25 点的替代品，读法按报告里的 FeatureCollection 来。">只取 features[0].geometry.coordinates</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.bikemap;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Reads a FeatureCollection whose first feature is a LineString. GeoJSON order is longitude, latitude. */
+public final class RideReader {
+  private final ObjectMapper mapper = new ObjectMapper();
+
+  public List&lt;LatLon&gt; read(Path geojson) throws IOException {
+    JsonNode root = mapper.readTree(geojson.toFile());
+    JsonNode coordinates = root.path(&quot;features&quot;).path(0).path(&quot;geometry&quot;).path(&quot;coordinates&quot;);
+    if (!coordinates.isArray()) {
+      throw new IOException(&quot;Expected features[0].geometry.coordinates in &quot; + geojson);
+    }
+    List&lt;LatLon&gt; points = new ArrayList&lt;&gt;();
+    for (JsonNode coordinate : coordinates) {
+      if (!coordinate.isArray() || coordinate.size() &lt; 2) {
+        throw new IOException(&quot;Each coordinate needs longitude and latitude&quot;);
+      }
+      double longitude = coordinate.get(0).asDouble();
+      double latitude = coordinate.get(1).asDouble();
+      Double altitude = coordinate.size() &gt;= 3 ? coordinate.get(2).asDouble() : null;
+      points.add(new LatLon(latitude, longitude, altitude));
+    }
+    return points;
+  }
+}
+</code></pre>
+</section>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>Part 2 · StaticMapClient.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="22" data-end="46" data-note="把 payload 收成 JSON 字节，Content-Type 是 application/json。响应用 BodyHandlers.ofByteArray，不按字符串或 JSON 解析。状态码不在 200–299 就抛异常，调用方不会把错误页写成 png。">把 payload 收成 JSON 字节</button>
+<button type="button" class="reference-step" data-start="48" data-end="50" data-note="renderToFile 只做一件事：把刚才那些字节写进文件。面试里的文件名是 bikemap2.png / bikemap3.png。">renderToFile 只做一件事：把刚才那些字节写进文件</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.bikemap;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+
+public final class StaticMapClient {
+  private final URI endpoint;
+  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+  private final ObjectMapper mapper = new ObjectMapper();
+
+  public StaticMapClient(URI endpoint) {
+    this.endpoint = endpoint;
+  }
+
+  public byte[] render(MapPayload payload) throws IOException {
+    byte[] json;
+    try {
+      json = mapper.writeValueAsBytes(payload);
+    } catch (IOException e) {
+      throw e;
+    }
+    HttpRequest request = HttpRequest.newBuilder(endpoint)
+        .timeout(Duration.ofSeconds(10))
+        .header(&quot;Content-Type&quot;, &quot;application/json&quot;)
+        .POST(HttpRequest.BodyPublishers.ofByteArray(json))
+        .build();
+    HttpResponse&lt;byte[]&gt; response;
+    try {
+      response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IOException(&quot;Interrupted posting map&quot;, e);
+    }
+    if (response.statusCode() &lt; 200 || response.statusCode() &gt;= 300) {
+      throw new IOException(&quot;staticmap returned HTTP &quot; + response.statusCode()
+          + &quot;: &quot; + new String(response.body()));
+    }
+    return response.body();
+  }
+
+  public void renderToFile(MapPayload payload, Path png) throws IOException {
+    Files.write(png, render(payload));
+  }
+}
+</code></pre>
+</section>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>Part 2–4 · MapRequests.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="7" data-end="9" data-note="Part 2 只有 center、width、height、zoom。markers 和 paths 传 null，序列化时省略，请求体就保持报告里那四个字段。">Part 2 只有 center、width、height、zoom</button>
+<button type="button" class="reference-step" data-start="11" data-end="18" data-note="Part 3：同一组地图参数，加上起点终点和骑行 path。">Part 3：同一组地图参数</button>
+<button type="button" class="reference-step" data-start="21" data-end="39" data-note="Part 4：先保留 Part 3 的 marker 和 path，再为每个地标追加两个 marker 和一条两节点的 path。颜色只看海拔谁更高。">Part 4：先保留 Part 3 的 marker 和 path</button>
+<button type="button" class="reference-step" data-start="45" data-end="54" data-note="第一个点白色 Start，最后一个点蓝色 Stripe。坐标用纬度、经度，不再用 GeoJSON 的顺序。">第一个点白色 Start</button>
+<button type="button" class="reference-step" data-start="60" data-end="75" data-note="start 每次加 10，但每条 path 取到 start+11，也就是十段、十一个点。下一条从同一个边界点再开始。最后一段用 size 截断，所以 20 到 24 仍会画出来。偶数条蓝，奇数条棕。">start 每次加 10</button>
+<button type="button" class="reference-step" data-start="78" data-end="91" data-note="最近的轨迹点。距离更小才替换，相等保持更早的下标。半径在下一函数里。">最近的轨迹点</button>
+<button type="button" class="reference-step" data-start="93" data-end="102" data-note="haversine，地球半径 6371000 米，也就是 6371 公里。这个数是重构的。面试文档如果给了 getdistance，用那一个。">haversine</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.bikemap;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class MapRequests {
+  public MapPayload baseMap() {
+    return new MapPayload(center(), MapParameters.WIDTH, MapParameters.HEIGHT, MapParameters.ZOOM, null, null);
+  }
+
+  public MapPayload withRide(List&lt;LatLon&gt; coordinates) {
+    return new MapPayload(
+        center(),
+        MapParameters.WIDTH,
+        MapParameters.HEIGHT,
+        MapParameters.ZOOM,
+        rideMarkers(coordinates),
+        ridePaths(coordinates));
+  }
+
+  public MapPayload withLandmarks(List&lt;LatLon&gt; coordinates, List&lt;Landmark&gt; landmarks) {
+    List&lt;MapMarker&gt; markers = new ArrayList&lt;&gt;(rideMarkers(coordinates));
+    List&lt;MapPath&gt; paths = new ArrayList&lt;&gt;(ridePaths(coordinates));
+    for (Landmark landmark : landmarks) {
+      int nearest = nearestIndex(coordinates, landmark);
+      LatLon point = coordinates.get(nearest);
+      if (point.altitude() == null) {
+        throw new IllegalArgumentException(&quot;Ride point &quot; + nearest + &quot; has no altitude&quot;);
+      }
+      String color = landmark.altitude() &gt; point.altitude() ? &quot;red&quot; : &quot;green&quot;;
+      MapCenter landmarkCoord = new MapCenter(landmark.latitude(), landmark.longitude());
+      MapCenter pointCoord = new MapCenter(point.latitude(), point.longitude());
+      markers.add(new MapMarker(color, landmark.name(), landmarkCoord));
+      markers.add(new MapMarker(color, &quot;nearest &quot; + landmark.name(), pointCoord));
+      paths.add(new MapPath(color, List.of(landmarkCoord, pointCoord)));
+    }
+    return new MapPayload(
+        center(), MapParameters.WIDTH, MapParameters.HEIGHT, MapParameters.ZOOM, markers, paths);
+  }
+
+  private static MapCenter center() {
+    return new MapCenter(MapParameters.CENTER_LAT, MapParameters.CENTER_LON);
+  }
+
+  private static List&lt;MapMarker&gt; rideMarkers(List&lt;LatLon&gt; coordinates) {
+    if (coordinates.isEmpty()) {
+      throw new IllegalArgumentException(&quot;Ride has no coordinates&quot;);
+    }
+    LatLon first = coordinates.get(0);
+    LatLon last = coordinates.get(coordinates.size() - 1);
+    return List.of(
+        new MapMarker(&quot;white&quot;, &quot;Start&quot;, new MapCenter(first.latitude(), first.longitude())),
+        new MapMarker(&quot;blue&quot;, &quot;Stripe&quot;, new MapCenter(last.latitude(), last.longitude())));
+  }
+
+  /**
+   * Ten segments per path, which is eleven positions. Adjacent paths share the boundary
+   * position so the drawn line does not break. A trailing group shorter than ten segments is kept.
+   */
+  private static List&lt;MapPath&gt; ridePaths(List&lt;LatLon&gt; coordinates) {
+    List&lt;MapPath&gt; paths = new ArrayList&lt;&gt;();
+    int group = 0;
+    for (int start = 0; start &lt; coordinates.size() - 1; start += 10) {
+      int end = Math.min(start + 11, coordinates.size());
+      String color = group % 2 == 0 ? &quot;blue&quot; : &quot;brown&quot;;
+      List&lt;MapCenter&gt; positions = new ArrayList&lt;&gt;();
+      for (int i = start; i &lt; end; i++) {
+        LatLon point = coordinates.get(i);
+        positions.add(new MapCenter(point.latitude(), point.longitude()));
+      }
+      paths.add(new MapPath(color, positions));
+      group++;
+    }
+    return paths;
+  }
+
+  /** Earliest index wins a distance tie. Radius is the mean Earth radius, 6371 km. */
+  private static int nearestIndex(List&lt;LatLon&gt; coordinates, Landmark landmark) {
+    int best = 0;
+    double bestDistance = Double.POSITIVE_INFINITY;
+    for (int i = 0; i &lt; coordinates.size(); i++) {
+      LatLon point = coordinates.get(i);
+      double distance = haversineMeters(
+          landmark.latitude(), landmark.longitude(), point.latitude(), point.longitude());
+      if (distance &lt; bestDistance) {
+        bestDistance = distance;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  private static double haversineMeters(double lat1, double lon1, double lat2, double lon2) {
+    double earthRadiusMeters = 6_371_000.0;
+    double phi1 = Math.toRadians(lat1);
+    double phi2 = Math.toRadians(lat2);
+    double dPhi = Math.toRadians(lat2 - lat1);
+    double dLambda = Math.toRadians(lon2 - lon1);
+    double a = Math.sin(dPhi / 2) * Math.sin(dPhi / 2)
+        + Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2) * Math.sin(dLambda / 2);
+    return 2 * earthRadiusMeters * Math.asin(Math.sqrt(a));
+  }
+}
+</code></pre>
+</section>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>Part 4 · LandmarkReader.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="12" data-end="14" data-note="把 JSON 数组读成 Landmark 列表。键名 name、latitude、longitude、altitude 是练习文件的假设，报告没写键名。">把 JSON 数组读成 Landmark 列表</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.bikemap;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+
+public final class LandmarkReader {
+  private final ObjectMapper mapper = new ObjectMapper();
+
+  public List&lt;Landmark&gt; read(Path json) throws IOException {
+    return mapper.readValue(json.toFile(), new TypeReference&lt;List&lt;Landmark&gt;&gt;() {});
+  }
+}
+</code></pre>
+</section>
+</section>
+
+<footer><a href="01-transaction-rules.html">← 规则解析</a> · <a href="index.html">全部题目</a> · 下一题 <a href="03-request-replay.html">Request Replay</a></footer>
+</main>
+<script id="lesson-data" type="application/json">{"slug":"bikemap","steps":[["读 FeatureCollection","features[0].geometry.coordinates","顶层不是一串坐标。轨迹在第一个 feature 的 LineString 里。报告里的文件有 495 个点；练习用 25 个点代替，第 0 点仍是 [-122.2851, 47.55126]。"],["经度在前，请求里纬度在前","[-122.2851, 47.55126] → {\"lat\": 47.55126, \"lon\": -122.2851}","GeoJSON 的顺序和 static map 的 lat/lon 相反。对调之后地图才会落在报告里的那一带。"],["先 POST 四个字段","center 47.579,-122.31 · 400×600 · zoom 13","Part 2 没有 marker，没有 path。正文是 JSON。"],["响应是图片字节","保存 bikemap2.png，不要当 JSON 解析","Python 报告里的坑是 response.json()。Java 用字节数组写文件。非 2xx 不要存。"],["十段线，十一个点","蓝 0–10，棕 10–20，蓝 20–24","下一条的起点是上一条的终点，线才连着。25 个点的尾巴不足十段，仍然要画。"],["地标连到最近的轨迹点","海拔更高为红，否则为绿","这是 1193308 的颜色规则。1162397 只说要标最近的点。速度是 Part 5，没有公式，练习不测。"]]}</script>
+</body>
+</html>
