@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnakeYAML · Stripe Onsite</title>
+<link rel="stylesheet" href="style.css?v=onsite-1">
+<script defer src="lesson.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="index.html">← 全部题目</a>
+<p class="eyebrow">BUG SQUASH · JAVA · 3 帖</p>
+<h1>SnakeYAML</h1>
+<p class="muted">Java 这场更可能抽到的仓库之一。帖数比 Mako 少，但 Mako 是 Python。来源：<code>04-bug-squash.md</code>，练习仓库 <code>bug-squash/snakeyaml/PRACTICE.md</code>。修复在本页最下面，先不要点开。</p>
+<nav class="lesson-sections" aria-label="本页内容">
+<a href="#plain">这轮在考什么</a>
+<a href="#walkthrough">调试循环</a>
+<a href="#nav">这份仓库怎么走</a>
+<a href="#symptom">报告里的现象</a>
+</nav>
+</header>
+
+<div class="panel" id="plain">
+<h2>这轮在考什么</h2>
+<p>官方 brief：下载一个相当大的仓库和测试。测试会失败，因为 bug 在代码里，不在测试里。找到之后做小修复，让测试通过。更要看的是方法，不是碰巧搜到那一行。</p>
+<blockquote>Make sure you have a methodical approach to debugging. Be able to state a hypothesis and then validate or refute it, and to adjust your approach as you discover new information.</blockquote>
+<blockquote>Please note that it is not strictly necessary to find and fix the bug(s) in order to pass this interview.</blockquote>
+<p>评分：工具、有没有往前走、懂不懂这段代码在干什么、沟通。可以用调试器，也可以用打印。可以用 Google 和 Stack Overflow，不可以用搜索结果里的 AI。IDE 要在面试前就打开得起来。</p>
+<p>三份一手帖：1153239（2025-11-06，Java，一个都没解决）、1166617（2026-02-27，作者说自己用的是 Python）、1177753（2026-05-23，Java）。索引按三帖计。<code>bug.pdf</code> 里还有一条没写原帖号的报告。</p>
+</div>
+
+<details id="walkthrough" open>
+<summary>动画：假设，验证，再决定要不要改</summary>
+<div class="controls">
+<button type="button" id="prev">上一步</button>
+<button type="button" id="play" class="primary">自动播放</button>
+<button type="button" id="next">下一步</button>
+<button type="button" id="reset">重置</button>
+<span id="counter"></span>
+</div>
+<div class="stage" id="diagram"></div>
+<p class="step-label" id="step-title"></p>
+<p class="explain" id="step-text"></p>
+<pre class="output" id="trace"></pre>
+<div class="bar" id="progressbar" role="progressbar" aria-valuemin="1" aria-valuenow="1"><i id="progress"></i></div>
+</details>
+
+<div class="panel" id="nav">
+<h2>这份仓库怎么走</h2>
+<p>练习目录是 1177753 评论区沙场小兵的 zip：SnakeYAML <code>2.5-SNAPSHOT</code>。没有 <code>.git</code>，没有面试 issue 文本。上游 README 还是库自己的说明。zip 里以前的 <code>target/</code> 没放进来，所以失败名单不会提前躺在报告文件里。</p>
+<p>原 zip 的 <code>./mvnw</code> 缺 <code>.mvn/wrapper/maven-wrapper.properties</code>，命令起不来。练习仓库补了这个文件，只为了能跑，<strong>它不是 bug</strong>。</p>
+<pre>cd bug-squash/snakeyaml
+./mvnw test
+./mvnw test -Dtest=examples.YamlBoolTest
+./mvnw test -Dtest=examples.CSVParserTest
+./mvnw test -Dtest=org.yaml.snakeyaml.types.BoolTagTest</pre>
+<p>JDK 9 或更新。这份树在 JDK 21 上跑过。<code>./mvnw test</code> 能编译，整套是红的。</p>
+<p>开口的顺序：</p>
+<ol>
+<li>先跑，看哪些测试红、断言期望什么、实际得到什么。把期望和实际读出来，不要先在仓库里搜 “bug”。</li>
+<li>说一个假设。“我认为 <code>On</code> 没被当成布尔，是因为解析器没把它认成布尔词。” 或 “CSV 丢了引号，是因为转义分支没把引号写回结果。” 假设可以是错的。错了就说出来，再换一个。</li>
+<li>从失败测试的类走到它调用的生产代码。布尔那组会碰到 YAML 的隐式类型。CSV 那组的类名就在测试名里。这个仓库里的 <code>CSVParser</code> 不是上游 SnakeYAML 的类，是这道练习加进去的。上游库在 <a href="https://bitbucket.org/snakeyaml/snakeyaml">bitbucket.org/snakeyaml/snakeyaml</a>，Apache-2.0。克隆上游不会复现这些失败。</li>
+<li>用断点或一行打印验证假设。确认之前不要改两处。</li>
+<li>改一处，只重跑刚才那条测试。还红，回到假设，不要开始扫整个 <code>src/main</code>。</li>
+</ol>
+<p>1153239 觉得这道 Java debug 比地里两道老题（jackson-core 和 Moshi）难，报错没那么好定位。<code>bug.pdf</code> 那条没署名的报告说相反：这题比前面的轮次容易。两句都记下，不要合成一个难度。</p>
+<p>1166617 说自己用 Python 做了名为 SnakeYAML 的题。索引仍把它算进这三帖。如果你当天选的是 Java，仓库应是 Java 树。</p>
+</div>
+
+<details id="symptom">
+<summary>报告里看到的现象，还不是补丁</summary>
+<p>1153239：</p>
+<blockquote>1. 失败测试主要是没办法把“flag: On" parse成正确的 Boolean.True value 2. parse cvs报错</blockquote>
+<p>1177753：</p>
+<blockquote>Bug 1, 01. flag: on 无法解析。 Bug 2， CSV解析结果漏掉了引号</blockquote>
+<p><code>bug.pdf</code>（1198664 汇编，没写原帖）：“一个是一个什么On的status不能转换成boolean，另一个是parse csv会报错”。</p>
+<p>练习仓库在 JDK 21 上确认过的失败测试名，属于现象，不是修复位置：</p>
+<ul>
+<li><code>examples.YamlBoolTest</code>：<code>testOnAsBoolean</code>、<code>testOffAsBoolean</code>、<code>testLowerCaseOnAsBoolean</code>、<code>testLowerCaseOffAsBoolean</code></li>
+<li><code>org.yaml.snakeyaml.types.BoolTagTest</code>：<code>testBool</code>、<code>testBoolCanonical</code>、<code>testBoolOutAsEmpty2</code></li>
+<li><code>examples.AnyObjectExampleTest.testLoad</code></li>
+<li><code>examples.CSVParserTest.testEscapedQuote</code></li>
+</ul>
+<p>布尔那组：<code>yes</code> / <code>no</code> / <code>true</code> / <code>false</code> 仍能变成布尔，所以 <code>YamlBoolTest</code> 里大部分是绿的。失败的是 <code>on</code> / <code>off</code> 及其大小写，值还是原来的字符串。CSV 那组：另外四个测试是过的，包括字段里有逗号的引号字段。失败的那条期望 <code>He said "Hello"</code>，实际少了引号。1153239 写的是 “parse cvs报错”，1177753 写的是结果漏了引号。练习跑出来的是断言失败，不是编译错误。</p>
+</details>
+
+<details class="spoiler">
+<summary>点开才看：bug 在哪，以及怎么改</summary>
+<p>两处是放进这份树里的。zip 没有 git 历史，下面来自读失败测试和库，不是对某个提交的 diff。</p>
+<h3>1. <code>on</code> / <code>off</code> 一直是字符串</h3>
+<p><code>src/main/java/org/yaml/snakeyaml/resolver/Resolver.java</code> 的 <code>BOOL</code> 正则已经包含这些词：</p>
+<pre>^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$</pre>
+<p><code>resolve</code> 只有在首字符登记过时才会去试这个正则。登记是：</p>
+<pre>addImplicitResolver(Tag.BOOL, BOOL, "tTfFfyYnN", 10);</pre>
+<p>没有 <code>o</code> 和 <code>O</code>，所以 <code>on</code> / <code>off</code> 根本走不到正则，保持字符串。上游 SnakeYAML 登记的是 <code>"yYnNtTfFoO"</code>。</p>
+<p>改法：首字符字符串换成 <code>"yYnNtTfFoO"</code>。正则不要动。构造器里还有一行注释掉的 <code>System.out.println("[DEBUG] Patched Resolver ctor running");</code>，说明这个文件被练习改过。它不是需要你再改的逻辑。</p>
+<h3>2. CSV 字段里的两个引号被丢掉</h3>
+<p><code>examples.CSVParserTest.testEscapedQuote</code>：</p>
+<pre>expected: He said "Hello"
+actual:   He said Hello</pre>
+<p><code>src/main/java/org/yaml/snakeyaml/parser/CSVParser.java</code> 里，引号字段中的转义引号 <code>""</code> 走了这个分支：</p>
+<pre>} else if (i + 1 &lt; line.length() &amp;&amp; line.charAt(i + 1) == '"') {
+  inQuotes = false;
+}</pre>
+<p>它把引号丢掉，并且退出引号状态。应改成写入一个引号、跳过第二个字符、留在字段里：</p>
+<pre>} else if (i + 1 &lt; line.length() &amp;&amp; line.charAt(i + 1) == '"') {
+  sb.append('"');
+  i++;
+}</pre>
+<p><code>CSVParser</code> 不属于上游 SnakeYAML。</p>
+</details>
+
+<footer><a href="04-reconciliation.html">← 清分对账</a> · <a href="index.html">全部题目</a> · 下一题 <a href="06-moshi.html">Moshi</a></footer>
+</main>
+<script id="lesson-data" type="application/json">{"slug":"bugsquash","steps":[["先跑，读断言","期望 Boolean，实际仍是字符串 On","不要从仓库全文搜索。失败测试的期望和实际就是第一份线索。yes/no 仍是布尔，说明不是整个布尔功能都没了。"],["把假设说出来","我认为 on 的首字符没有被登记成布尔","假设要具体到一个机制。说错了就改口。面试官听的是这个循环，不是一次猜中。"],["从测试走到生产代码","YamlBoolTest → 隐式类型解析；CSVParserTest → CSVParser","类名和测试名是导航。这个 CSVParser 是练习加的，上游 SnakeYAML 没有这个类。"],["验证这一处","断点或一行打印，只看首字符和转义分支","确认之前不要同时改两个文件。官方允许打印，也允许调试器，工具要事先能用。"],["改一处，再跑这一条","还红就回到假设","不必修完所有失败测试也能过这轮。修完一条，把你对另一条的假设讲完，也是往前走。"]]}</script>
+</body>
+</html>

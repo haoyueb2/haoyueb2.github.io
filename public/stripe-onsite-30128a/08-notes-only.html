@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>笔记题 · 没有足够题面 · Stripe Onsite</title>
+<link rel="stylesheet" href="style.css?v=onsite-1">
+</head>
+<body>
+<main>
+<header>
+<a href="index.html">← 全部题目</a>
+<p class="eyebrow">没有仓库，或只有几句</p>
+<h1>只记下材料里有的句子。</h1>
+<p class="muted">这些题没有可运行的练习，也没有完整题面。下面不补 CSV、不补失败栈、不编测试名。Bug Squash 的做法和 <a href="05-snakeyaml.html">SnakeYAML</a> 那一页的循环相同：跑测试，说出假设，验证或推翻。官方不要求修完。</p>
+</header>
+
+<div class="panel">
+<p>Moon 用 Java。Mako、Requests、Colander 是 Python 报告里的高频仓库。知道它们的名字，避免把准备时间花在克隆上游上：上游是绿的，面试树是被改过的。Java 侧能跑的是 SnakeYAML 和缩小版 Moshi。jackson-core 只有一句话。</p>
+</div>
+
+<section class="panel" id="mako">
+<h2>Mako · Bug Squash · Python · 15 帖</h2>
+<p>大约 2025-07 到 2026-10。索引里的帖：1193308 的评论、1181733、1179039、1176481、1175916、1170993、1165278、1162397、1161623、1161586、1161500、1161351、1158842、1156905，以及 1137391（评论区有人质疑那不是真面经）。全部 Python。2026-09 之后的一手报告更多转向 Requests 和 Colander。</p>
+<p>上传里没有仓库。准备笔记说另一台机器上有 2024-10-16 的 <code>mako-bugsquash-master</code>。克隆 <a href="https://github.com/sqlalchemy/mako">sqlalchemy/mako</a> 不会复现面试的失败，只能用来熟悉包和调试器。</p>
+<p>1162397：Python 3.9 有版本错误，3.10 没有。1161351 因为 Python 版本接不上调试器，改用打印。1176481 和 1175916 都说调试器要在进轮之前就好，面试官不帮忙修环境。</p>
+<p>做到哪：</p>
+<ul>
+<li>1162397：3 个 issue，“Issue 3：这个面试官明确表明不用做”。</li>
+<li>1181733：“debug: 咩口 3/3(setup 算第1部分，只让我解两个bug就说信号足够）”。</li>
+<li>1161586：仓库是 “经典的mako 但是跟地里的mako不一样应该是有两个版本”，做了 1/3，第二段是 AST。“建议提前看看”。</li>
+<li>1161623：修了两个，第三个找到原因没做完，口音漏听了一个提示。</li>
+<li>1170993：最后一道延伸卡住，“是关于 template compiler, tag missing 的问题.”</li>
+<li>1179039：“就算提前知道题 能全部debug出来时间也是非常紧”。</li>
+<li>1161500：“debug: mako - 两个 bug”。评论里有人被要求修两个，推理比结果重要。</li>
+<li>1158842 的评论问是不是必须先修 bug 1，修完一个之后更多测试变红是否正常。回复：可以挑任意一个，它们在不同文件，在 IDE 里看哪些失败。</li>
+<li><code>bug.pdf</code>（没写原帖）：提前练过 debugger，修了前两个，第三个口述，面试官比较满意。</li>
+</ul>
+<p>帖子点名的失败区域，不是补丁。1162397：</p>
+<blockquote>Issue 1：有一处地方漏了检查读的是folder还是file<br>Issue 2：漏了一个visit function导致args没被写入</blockquote>
+<p>同一帖的 Issue 3 和只含注释的 <code>ControlLine</code> 有关。1137391 用更短的话说了前两个：文件路径没检查是不是目录，某个 AST 节点缺 visit。1161586 的评论：“地里的不就是一个目录 一个ast 一个comment的bug吗”。1193308 的作者还列了三个 bug 并写了修复，练习 README 没有抄那段修复。</p>
+<p>停考传闻，1193308 评论 MGUI1，2026-10-19，自称在 Stripe，未验证：</p>
+<blockquote>在stripe的人提供点信息：公司在大约两个月前发全员信说mako不考了，因为泄露太多了。我看内部有个新题</blockquote>
+<p>同一条评论又说很多面试官懒得学新题，老题仍会出现。同一帖当天仍有 Mako 的报告。不当成事实。</p>
+</section>
+
+<section class="panel" id="requests">
+<h2>Requests · HTTP 307 · Python · 5 帖</h2>
+<p>1195975 评论 WHQCA（2026-11，“debug requests 勉强做完”）、1191170（2026-09-29，这轮没过）、1190588（2026-09-24，这轮没过）、1179752（2026-06-10，“都做出来了”）、1179292（2026-06-06，lean no，并附了仓库）。1170872 写的是另一个自建客户端，单独记在下面，不计入这 5 帖。</p>
+<p>上传里没有树。准备笔记描述过 <code>requests-master.zip</code>（requests 2.11.1）和 1179292 的 <code>gdrive-requests.zip</code>，在另一台机器上。今天的 master 已经包含后来多年的修复，跑 master 看不到这道题的失败。tag <code>v2.11.1</code> 存在，那也是没被面试改过的上游。1193308 的作者说旧树的依赖在较新的 Python 上不高兴，建议新的 virtualenv。1190588 因为 VS Code 调试器接不上而失去这轮，事后认为是包冲突。</p>
+<p>1191170 自己写的任务：</p>
+<blockquote>在 Python requests 仓库中排查 POST 请求经过 HTTP 307 重定向时的请求体重发问题，使下面三个测试通过。307 重定向后，需要继续使用 POST，并发送与第一次请求相同的 body 内容。</blockquote>
+<p>测试名：</p>
+<ul>
+<li><code>test_HTTP_307_ALLOW_REDIRECT_POST_DATA</code></li>
+<li><code>test_HTTP_307_ALLOW_REDIRECT_POST_WITH_SEEKABLE</code></li>
+<li><code>test_HTTP_307_ALLOW_REDIRECT_POST_WITH_PARTIAL_SEEKABLE</code></li>
+</ul>
+<p>准备笔记说 gdrive zip 的 pytest 缓存里，后两个被记成 <code>lastfailed</code>。1191170 评论 TKTYB：“requests bug squash只有一个issues么？好像听说这个有两个issues”。1193308 的作者：“Requests：仅有一个bug（不保真）”。1179292 面试前没听过 seekable，建议拿失败测试和旁边通过的测试比，它们通常是同一测试的不同输入。1191170 后文有 “Bug 是什么 / Bug 在哪里 / 修复思路”，那是解法，这里不抄。</p>
+<p>若用 Java 面试，这一页只用来认识 307 和 body 重放这个主题。不要把上游跑绿当成练完了。</p>
+</section>
+
+<section class="panel" id="colander">
+<h2>Colander · Python · 5 帖</h2>
+<p>都在 2026，多数是 new grad：1196926（2026-11-14，“一个colander一个rule parser”）、1196879（2026-11-13，“debug colander 3/3”）、1195975（2026-11-06，“做了3个colander”，offer）、1193894（2026-10-22，“Could do 2.5/3 bugs - Hire”）、1176436（2026-05-12，L2，“solved 1 of 3 problems”）。</p>
+<p>上传里没有树。索引指向另一台机器上 2026-08-21 的 <code>colander-bugsquash-main.zip</code>，里面有 <code>tests/test_colander.py</code>。上游是 <a href="https://github.com/Pylons/colander">Pylons/colander</a>，一个 Python 校验库。上游通过不等于面试 bug 还在。</p>
+<p>1176436：</p>
+<blockquote>Bug Smash Round - (The issues were explained clearly and exact failing test cases with cmd were mentioned in the ques)<br>This project is based on a Python validation library (Colander). Multiple validators will run together, and their errors will be aggregated into a structured dictionary using 'asdict()'.</blockquote>
+<p>三个 issue 标题，没有抄 “Fix …” 那几行：</p>
+<ol>
+<li>Error aggregation crash with null/empty messages</li>
+<li>Nested validation handling issue</li>
+<li>Inconsistent default handling in sequences</li>
+</ol>
+<p>1193308 的作者还描述了三个 bug 并写了修复，练习 README 没抄。具体的失败命令在面试题面上，帖子没粘贴。</p>
+</section>
+
+<section class="panel" id="jackson-core">
+<h2>jackson-core · Java · 1 帖</h2>
+<p>1197550，2026-11-19：</p>
+<blockquote>debugging 是jaskson-core 20分钟秒了</blockquote>
+<p><code>bug.pdf</code> 在 Moshi 那句旁边、没有帖号地写：“另外一个可能的repo是Jackson-core”。1153239 比较 SnakeYAML 和更老的 Java 题：“jackson core和moshi的报错比较好定位到”。</p>
+<p>上游是 <a href="https://github.com/FasterXML/jackson-core">FasterXML/jackson-core</a>，流式的 <code>JsonParser</code> / <code>JsonGenerator</code>，Apache-2.0。没有任何材料说哪个测试失败、哪个类是错的。不要把猜测当成面试 bug。官方拿来示范“在不熟的仓库里找路径”的，是 <a href="06-moshi.html">Moshi</a>。</p>
+</section>
+
+<section class="panel" id="review">
+<h2>Review assignment · JGit · Integration · 1 帖</h2>
+<p>1177753，2026-05-23，Java，硕士，在职跳槽。TrueInterview 有同名一条，没有多出来的规格。全文：</p>
+<blockquote>Integration: review-assignment. 写一个代码，使用JGit，对比一个git repo的两个branch。拿到改变过的文件名list之后，根据一个CSV文件提供的文件owner，返回拥有最多改变文件的owner。简单说就是类似PR发布后，自动寻找reviewer。<br>JGit的官方网站都挂掉了，没有官方get started 文档，我的JGit有一个小setup 弄错了，导致part1都没跑出结果。实际我代码时对的，就是一个小setup弄错了。可惜，不然两个part都能过。</blockquote>
+<p>只支持到这些：Java；库是 JGit；Part 1 死在环境，作者认为逻辑已经对；比较一个 git 仓库的两个分支，收集改过的文件名；CSV 把文件映射到 owner，返回拥有最多改动文件的 owner；作者把它说成 PR 之后自动找 reviewer；有两个 part，帖子没说第 2 问加了什么。</p>
+<p>没说的：CSV 有哪些列，改动包不包括重命名、删除、权限变化，一个文件两个 owner 算不算两次，平局，二进制，哪两个分支。不发明这些。库的上游是 <a href="https://github.com/eclipse-jgit/jgit">eclipse-jgit/jgit</a>。网站挂了是这位候选人 2026 年 5 月的经历，不是题面。要练的技能是用 JGit 看两个分支的 diff，不是去找一个叫 review-assignment 的面试仓库。</p>
+</section>
+
+<section class="panel" id="typescriptify">
+<h2>typescriptify · 1 帖</h2>
+<p>1198430，2026-11-26，senior，这轮没过：</p>
+<blockquote>Bug bash - typescriptify，要修理个Flow convert到Typescript的codebase, 有个Jest test suite，总共有三条issue解决</blockquote>
+<p>只有这些：Flow 转到 TypeScript 的代码库，Jest，三条 issue。没有栈、没有文件名、没有仓库地址。同名的 GitHub 项目有好几个，帖子没说是哪一个，这里也不挑一个。作者对每一轮的总评是时间很紧，一开始就要抓紧。若当天语言是 TypeScript，帖子支持的准备是：打开不熟的 Jest 仓库，跑测试，一次看一条失败。</p>
+</section>
+
+<section class="panel" id="refit">
+<h2>Refit · C# · 1 条汇编</h2>
+<p>来自 1198664 的 <code>bq.pdf</code>，汇编没写原帖号。索引此前没有 C# 仓库。</p>
+<blockquote>Onsite Bug Squash Round: C# Refit<br>因为面的position和C#相关所以选的语言是C#。一个用C# Refit的project有4,5个failed tests,逐个排查。面试官还算helpful。我在debug的过程中不断描述我当时所想的假设，然后当假设被发现是错误时，提出下一步行动方案或新的假设。这可能帮助了我的面试因为我只修好了一个test，所有round里最难的是这个。</blockquote>
+<p>上游库是 <a href="https://github.com/reactiveui/refit">reactiveui/refit</a>，一个 C# 的类型化 REST 客户端。帖子说的是 “一个用C# Refit的project”，Refit 是依赖，不一定是被调试的那个仓库。克隆它不会得到那四五条失败测试。</p>
+<p>具体的是：多条失败测试，一次看一条；把假设说出来，假设错了就说下一步；只修好一个测试。这和 brief 的 “不必修完” 一致。</p>
+</section>
+
+<section class="panel" id="custom-http">
+<h2>自建 HTTP 库 · 301 · 1 帖</h2>
+<p>1170872，2026-03-31，负面。语言没写。索引标成和 Requests 可能相关，但不算进那 5 帖。</p>
+<blockquote>repo 是一个自建的 http request 库，有两个涉及到301重定向的case （文件流和二进制）过不了<br>第一问就没有直接的stacktrace</blockquote>
+<p>两个失败用例，都是 HTTP 301，一个文件流，一个二进制。第一问没有栈。没有库名，没有测试名。Requests 那题是 307 和 POST body，测试名是有的。这帖是 301、自建客户端、流和二进制。不是同一段描述。没有东西可克隆。</p>
+</section>
+
+<section class="panel" id="rumored">
+<h2>Data Lake / Package Poster / Card · 0 次一手解题</h2>
+<p>1197941，2026-11-22，zipex：</p>
+<blockquote>Hi guys, I heard there are 3 new VO integration questions;<br>Data Lake, Package Poster, and Card (xyz) not sure about this one .<br>does anyone have some info on those?</blockquote>
+<p>没有人回复题面。“Card (xyz)” 是作者自己对第三个名字没把握。1193308 评论 MGUI1（自称在 Stripe，未验证）说的是新题的一般情况，不是这三个名字：</p>
+<blockquote>另外据我所知：公司每年都有新题出来，但是很多面试官就考那一道题也懒得学所以还能见到考很多老题。</blockquote>
+<p>有足够文字可以练的 Integration 题仍是 BikeMap、Request Replay 和清分对账。</p>
+</section>
+
+<footer><a href="index.html">← 全部题目</a> · <a href="09-experience-and-goals.html">Experience and Goals</a></footer>
+</main>
+</body>
+</html>

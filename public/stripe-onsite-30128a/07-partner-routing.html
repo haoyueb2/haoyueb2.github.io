@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment partner routing · 低置信 · Stripe Onsite</title>
+<link rel="stylesheet" href="style.css?v=onsite-1">
+<script defer src="code.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="index.html">← 全部题目</a>
+<p class="eyebrow">低置信 · 1 帖 · 轮次没确认</p>
+<h1>Payment partner routing</h1>
+<p class="muted">1198233，2026-11-25。标题写 “Stripe - AI enabled round”，tag 是在线笔试。评论问 “lz 這是在 VO 的輪次嗎？”，没有回答。另一位评论者 ELWWL 说自己遇到同一题。不要把它当成和规则解析器一样稳的 AI 轮题目。</p>
+<nav class="lesson-sections" aria-label="本页内容">
+<a href="#plain">帖子里有什么</a>
+<a href="#parts">两轮，以及假设</a>
+<a href="#code">参考代码</a>
+</nav>
+</header>
+
+<div class="panel" id="plain">
+<span class="tag warn">低置信</span>
+<h2>帖子里有什么</h2>
+<p>1198233：</p>
+<blockquote>Got a new question around payment partner routing<br>
+List of parterns per country = {<br>
+US: USD:{chase, bank_of_america}, EUR:{wells, bank_of_america},<br>
+UK: USD:{symphony, tello}, EUR:{bakn2, bank9}<br>
+}<br>
+Availability list - at any time if bank is available or not<br>
+{<br>
+Chase: no,<br>
+bank_of_america: yes<br>
+}<br>
+If not in availability list - assume available<br>
+Round1:<br>
+Route in round-robin- making sure banks are same loaded<br>
+Round2:<br>
+Route based on percentages - 70% load of USD in US should go to chase,<br>
+30% to bank_of_america</blockquote>
+<p>名字按原文抄，包括 <code>bakn2</code> 和 <code>bank9</code>。可用性例子写 <code>Chase</code>，伙伴列表写 <code>chase</code>。<strong>假设：</strong> id 区分大小写。测试里表示“不可用”时用和列表相同的字符串。测试不去猜 <code>Chase</code> 和 <code>chase</code> 是同一家银行。</p>
+<p>ELWWL 说 Part 1 的 markdown 有一整页。那一页没有保存。测试里没有那一页的任何句子。</p>
+<p>请求除了国家和币种之外长什么样，帖子没说。方法只收这两个字符串，返回伙伴 id。</p>
+</div>
+
+<details id="parts" open>
+<summary>Round 1 和 Round 2，空下来的规则都标了假设</summary>
+<h3>Round 1 · round-robin</h3>
+<p><code>nextRoundRobin(country, currency)</code> 按这个通道的列表往下走，跳过可用性是 <code>false</code> 的。没出现在可用性表里的，按帖子所说，当作可用。每个国家加币种有自己的游标，所以英国的美元流量不会改变美国美元的下一家。</p>
+<p>帖子没写、练习补上的假设：</p>
+<ul>
+<li>“same loaded” 理解成按列表顺序，在当前可用的伙伴之间循环。</li>
+<li>这个通道上每一个都不可用，抛 <code>IllegalStateException</code>。</li>
+<li>未知的国家或币种抛 <code>IllegalArgumentException</code>。</li>
+</ul>
+<p>美国美元两家都可用时，顺序是 <code>chase</code>、<code>bank_of_america</code>、<code>chase</code>、<code>bank_of_america</code>。如果 <code>chase</code> 是 false，而 <code>bank_of_america</code> 不在可用性表里，每次都返回 <code>bank_of_america</code>。</p>
+
+<h3>Round 2 · 百分比</h3>
+<p>帖子里唯一的百分比是美国美元：70% chase，30% bank_of_america。<strong>重构：</strong> <code>setPercentages</code> 的形状是国家 → 币种 → 伙伴 → 整数百分比。这个通道测 10 次，期望 7 次 chase、3 次 bank_of_america。这 10 次里面的先后顺序不断言。</p>
+<p>假设：</p>
+<ul>
+<li>百分比表和 round-robin 的列表是分开的。可用性仍然生效。</li>
+<li>本来该分到的那家不可用时，流量给剩下可用的。只剩 <code>bank_of_america</code> 时，每次都是它。</li>
+<li>参考实现在可用且百分比大于 0 的伙伴里，选 <code>percent * (sent + 1) - count * 100</code> 最大的。70/30 在 10 次里正好是 7 和 3。另一种也能凑出 7 和 3 的分法可以通过计数测试。并列时按你传入的百分比表的迭代顺序。</li>
+<li>这个通道没有配置百分比，抛 <code>IllegalStateException</code>。</li>
+</ul>
+</details>
+
+<details id="code">
+<summary>参考 Java · 上面的假设都写进了实现</summary>
+<p class="source"><code>solutions/.../routing/PartnerRouter.java</code>。如果面试真的是这一题，以当天 markdown 为准，这些抛异常和打分公式都要重新问。</p>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>PartnerRouter.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="15" data-end="24" data-note="构造时把国家、币种收成一条通道键，伙伴列表按原顺序复制。可用性表整表复制。没出现的伙伴稍后用默认可用。">构造时把国家、币种收成一条通道键</button>
+<button type="button" class="reference-step" data-start="26" data-end="37" data-note="round-robin 只在当前可用的伙伴里循环。游标按通道记，所以 UK 的 USD 不会推动 US 的 USD。没有可用伙伴就抛 IllegalStateException。未知通道在 required 里抛 IllegalArgumentException。">round-robin 只在当前可用的伙伴里循环</button>
+<button type="button" class="reference-step" data-start="39" data-end="46" data-note="百分比表独立于 round-robin 列表。setPercentages 会清掉上一次的配置。">百分比表独立于 round-robin 列表</button>
+<button type="button" class="reference-step" data-start="48" data-end="77" data-note="每次在可用且权重大于 0 的伙伴里，选 percent*(已发送+1) - count*100 最大的那个，然后把它的计数加一。10 次 70/30 会得到 7 和 3。顺序不断言。没配百分比，或配了但没人可用，抛 IllegalStateException。">每次在可用且权重大于 0 的伙伴里</button>
+<button type="button" class="reference-step" data-start="89" data-end="91" data-note="可用性表没有这个 id 时返回 true。这是帖子里唯一没有标成假设的规则。">可用性表没有这个 id 时返回 true</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.routing;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class PartnerRouter {
+  private final Map&lt;String, List&lt;String&gt;&gt; partners = new LinkedHashMap&lt;&gt;();
+  private final Map&lt;String, Boolean&gt; availability;
+  private final Map&lt;String, Integer&gt; roundRobinCursor = new LinkedHashMap&lt;&gt;();
+  private final Map&lt;String, Map&lt;String, Integer&gt;&gt; percentages = new LinkedHashMap&lt;&gt;();
+  private final Map&lt;String, Map&lt;String, Integer&gt;&gt; sent = new LinkedHashMap&lt;&gt;();
+
+  public PartnerRouter(
+      Map&lt;String, Map&lt;String, List&lt;String&gt;&gt;&gt; partnersByCountryAndCurrency,
+      Map&lt;String, Boolean&gt; availability) {
+    for (var country : partnersByCountryAndCurrency.entrySet()) {
+      for (var currency : country.getValue().entrySet()) {
+        partners.put(key(country.getKey(), currency.getKey()), List.copyOf(currency.getValue()));
+      }
+    }
+    this.availability = Map.copyOf(availability);
+  }
+
+  public String nextRoundRobin(String country, String currency) {
+    List&lt;String&gt; corridor = required(partners, country, currency);
+    List&lt;String&gt; available = available(corridor);
+    if (available.isEmpty()) {
+      throw new IllegalStateException(&quot;No available partner for &quot; + country + &quot; &quot; + currency);
+    }
+    String routeKey = key(country, currency);
+    int cursor = roundRobinCursor.getOrDefault(routeKey, 0);
+    String chosen = available.get(cursor % available.size());
+    roundRobinCursor.put(routeKey, cursor + 1);
+    return chosen;
+  }
+
+  public void setPercentages(Map&lt;String, Map&lt;String, Map&lt;String, Integer&gt;&gt;&gt; percentByCountryAndCurrency) {
+    percentages.clear();
+    for (var country : percentByCountryAndCurrency.entrySet()) {
+      for (var currency : country.getValue().entrySet()) {
+        percentages.put(key(country.getKey(), currency.getKey()), new LinkedHashMap&lt;&gt;(currency.getValue()));
+      }
+    }
+  }
+
+  public String nextByPercentage(String country, String currency) {
+    String routeKey = key(country, currency);
+    Map&lt;String, Integer&gt; weights = percentages.get(routeKey);
+    if (weights == null) {
+      throw new IllegalStateException(&quot;No percentages configured for &quot; + country + &quot; &quot; + currency);
+    }
+    List&lt;String&gt; available = new ArrayList&lt;&gt;();
+    for (String partner : weights.keySet()) {
+      if (weights.get(partner) &gt; 0 &amp;&amp; isAvailable(partner)) {
+        available.add(partner);
+      }
+    }
+    if (available.isEmpty()) {
+      throw new IllegalStateException(&quot;No available partner for &quot; + country + &quot; &quot; + currency);
+    }
+    Map&lt;String, Integer&gt; counts = sent.computeIfAbsent(routeKey, ignored -&gt; new LinkedHashMap&lt;&gt;());
+    int alreadySent = counts.values().stream().mapToInt(Integer::intValue).sum();
+    String best = available.get(0);
+    long bestScore = Long.MIN_VALUE;
+    for (String partner : available) {
+      int actual = counts.getOrDefault(partner, 0);
+      long score = (long) weights.get(partner) * (alreadySent + 1) - (long) actual * 100;
+      if (score &gt; bestScore) {
+        bestScore = score;
+        best = partner;
+      }
+    }
+    counts.merge(best, 1, Integer::sum);
+    return best;
+  }
+
+  private List&lt;String&gt; available(List&lt;String&gt; partnersInOrder) {
+    List&lt;String&gt; available = new ArrayList&lt;&gt;();
+    for (String partner : partnersInOrder) {
+      if (isAvailable(partner)) {
+        available.add(partner);
+      }
+    }
+    return available;
+  }
+
+  private boolean isAvailable(String partner) {
+    return availability.getOrDefault(partner, true);
+  }
+
+  private static List&lt;String&gt; required(Map&lt;String, List&lt;String&gt;&gt; routes, String country, String currency) {
+    List&lt;String&gt; corridor = routes.get(key(country, currency));
+    if (corridor == null) {
+      throw new IllegalArgumentException(&quot;No partners for &quot; + country + &quot; &quot; + currency);
+    }
+    return corridor;
+  }
+
+  private static String key(String country, String currency) {
+    return country + &quot;\0&quot; + currency;
+  }
+}
+</code></pre>
+</section>
+</details>
+
+<footer><a href="06-moshi.html">← Moshi</a> · <a href="index.html">全部题目</a> · <a href="08-notes-only.html">笔记题</a></footer>
+</main>
+</body>
+</html>

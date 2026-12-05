@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request Replay · Stripe Onsite</title>
+<link rel="stylesheet" href="style.css?v=onsite-1">
+<script defer src="code.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="index.html">← 全部题目</a>
+<p class="eyebrow">INTEGRATION · 6 帖</p>
+<h1>Request Replay</h1>
+<p class="muted">最近 1198430，2026-11-26，“request replay原题”。来源：<code>03-integration.md</code> 第 3 节，<code>integration.pdf</code> 转引的 1028783。练习仓库 <code>problems/request-replay</code>。</p>
+<nav class="lesson-sections" aria-label="本页内容">
+<a href="#plain">这题在说什么</a>
+<a href="#parts">分问</a>
+<a href="#say">怎么说、怎么测</a>
+<a href="#code">参考代码</a>
+</nav>
+</header>
+
+<div class="panel" id="plain">
+<h2>这题在说什么</h2>
+<p>日志里存着若干次打到 Stripe API 的请求，以及当时的示例响应。你按顺序把这些请求再发一遍，看真实响应和示例是不是一类结果。时间戳和 id 每次都会变，<strong>只比较 HTTP 状态码</strong>。</p>
+<p>候选人材料里的 README（<code>03-integration.md</code> 引用）：</p>
+<blockquote>Write a program which, given each of these files (start with requestlog-charges.json!), replays each request to <code>api.stripe.com</code> (see our API docs), and compares the real response to the request's sample response. Since the responses we get from the API have fields that vary (timestamps, IDs), only check against the HTTP status code.</blockquote>
+<p>材料里的文件：<code>requestlog-charges.json</code> 3 次调用，<code>requestlog-customer-charges.json</code> 6 次。点名的 Java 库是 OkHttp 和 Gson。练习用 <code>java.net.http</code> 和 Jackson，并且不调用 <code>api.stripe.com</code>，测试起一个本地假服务。</p>
+<p><strong>两份 JSON 日志是重构的。</strong> 原文件不在上传里。字段有 method、url、headers、body，以及带状态码的示例响应。正文用表单编码，是假设：公开的 Stripe API 创建 charge / customer 通常是 form，报告也在说 body 和 URL 里的 id。</p>
+<p class="notice">1197550（Java）：“没意料到用的是gson 加okhttp〔…〕发出去的request 回来都是403”，第一问没做完，认为自己跪在鉴权上。“感觉事先没有演练过java在这一轮太吃亏了。”假服务不检查 API key。日志里如果有 <code>Authorization</code>，练习仍会原样送出。这两份练习日志里没有这个头。</p>
+</div>
+
+<details id="parts" open>
+<summary>分问</summary>
+<h3>Part 1 · 按日志重放，比较状态码</h3>
+<p><code>replay</code> 按顺序、按日志原样发送，返回每一次的状态码。练习里的 <code>requestlog-charges.json</code> 三次调用互不依赖前一次的 id，三次都期望 200。</p>
+<p>1196926 评论 QQADP：“我的是request replay，一共就两个part”。1196879：“integration request replay 2/2”。1160452：“part 1写得很顺利没问题，就正常parse json from file &amp; http requests 然后compare results with expected。”</p>
+<p>日志里一次调用长这样（练习文件，重构）：</p>
+<pre>{
+  "method": "POST",
+  "url": "/v1/charges",
+  "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+  "body": "amount=1000&currency=usd&source=tok_visa",
+  "response": {"status": 200, "body": {"id": "ch_logged_independent", "object": "charge"}}
+}</pre>
+<p>比较的是你自己请求得到的状态码和 <code>response.status</code>。不要比较 body 里的 id 或时间。</p>
+
+<h3>Part 2 · 后面的调用会 404，直到换上这次的 id</h3>
+<p>两条报告的条数不一样。</p>
+<p>1161351 附件里的英文（准备文档没写这段英文的原始出处）：</p>
+<blockquote>We have a sequence of 5 API requests. The first two return a 200 OK status, but the following three are failing.</blockquote>
+<p>1028783，由 1198664 汇编转引（汇编作者写已经找不到原文）：</p>
+<blockquote>里面有六个request/response。从第一个开始replay，按照顺序到第六个。先replay 然后compare status code。之后你会发现前两个能pass。后四个会fail。<br>第一个和第二个request的body和url都是固定的。第一个的respone里面会有一个auto generated customer id。第二个respone里面会有auto generated charge id。<br>你要create一个mapping。把提供的json里的id replace成你得到的id。<br>最总你要replay六个request 然后每个status code都要match就行。</blockquote>
+<p><strong>假设：六次调用。</strong> 前两次照抄就能 200，后四次在替换 id 之前是 404。这和 1028783、以及 <code>requestlog-customer-charges.json</code> 的长度一致。五次调用的说法不在这套测试里。</p>
+<pre>replay(requestlog-customer-charges.json) → [200, 200, 404, 404, 404, 404]
+replayPropagatingIds(...)                 → [200, 200, 200, 200, 200, 200]</pre>
+<p>替换怎么做，是从上面那些句子重构的，没有粘贴的算法：</p>
+<ol>
+<li>按顺序发送。</li>
+<li>示例响应 body 和真实响应 body 都是 JSON 对象，而且都有字符串 <code>id</code> 时，记下 <code>示例 id → 这次的 id</code>。</li>
+<li>下一次发送前，在 URL 和 body 里替换这些示例 id。不改 header。1028783 说替换 json 里的 id。1161351 的英文说 “both the Request URLs and the Request Bodies.”</li>
+<li>先替换更长的 id，避免一个 id 是另一个的前缀时被切坏。练习用的 id 彼此不是前缀。</li>
+</ol>
+<p>本地服务颁发 <code>cus_runtime_001</code> 和 <code>ch_runtime_001</code>。创建 charge 时，customer 必须是这次真的创建过的；之后的 GET 或 refund 也只认这次创建的 id。日志里的 <code>cus_logged_001</code> / <code>ch_logged_001</code> 因此 404。换过之后不再 404。</p>
+<p>1165278 说自己做了 3 个 part，“part3 我记得是你需要根据前面的response 对下一个request里的参数做一个replace”。1160452 说两个 part，part 2 几乎没有文字说明。<strong>假设：</strong>替换就是第二个方法，不是带新规则的第三问。<code>integration.pdf</code> 还有一句英文提示 “replay with the new customerId and new referenceId”，是同一件事。练习按 1028783，用 customer id 和 charge id。</p>
+</details>
+
+<details id="say">
+<summary>面试里怎么说、写哪些测试</summary>
+<ol>
+<li>先读 README，确认只比状态码。不要开始就 diff 整个 JSON。</li>
+<li>Java 开场就说用哪套 HTTP 和 JSON。1197550 卡在 OkHttp 加 Gson 和 403。如果文档给了示例客户端，顺着它；如果要自己选，用练习过的那套，并把 API key 放进文档要求的头里。</li>
+<li>Part 2 先把失败打印出来：哪一次从 200 变成 404，URL 里是哪一个旧 id。然后说“我建一张旧 id 到新 id 的表，下一次的 URL 和 body 先替换再发送”。</li>
+<li>问清楚是 5 条还是 6 条，如果当天的文件和报告不一致，以文件为准。</li>
+</ol>
+<p>测试：三笔互不依赖的日志，三次都 200。六笔的日志，不替换时期望 <code>[200, 200, 404, 404, 404, 404]</code>，替换后六次都 200。再加一笔：后一次的 body 里同时有 customer id 和 charge id，两处都要换。header 里的字不要被替换。</p>
+</details>
+
+<section id="code">
+<h2>参考 Java</h2>
+<p class="source"><code>solutions/.../replay/RequestReplayer.java</code>。对着本地假服务。真面试的主机是文档里的 <code>api.stripe.com</code>。</p>
+
+<section class="panel reference-solution">
+<div class="sticky-title"><h2>两个入口 · RequestReplayer.java</h2><button type="button" class="copy-solution">复制这段</button></div>
+<p class="copy-result" aria-live="polite"></p>
+<div class="reference-steps">
+<button type="button" class="reference-step" data-start="23" data-end="29" data-note="Part 1 是 replay，不替换。Part 2 是 replayPropagatingIds，同一个发送循环，多做映射。">Part 1 是 replay</button>
+<button type="button" class="reference-step" data-start="31" data-end="72" data-note="日志必须是 JSON 数组。每次读 method、url、body。只有 propagateIds 为真才在发送前替换 URL 和 body。header 原样抄过去，不替换。状态码按发送顺序放进列表。发送成功之后才根据这次的响应记下 id，所以同一次请求不会用到自己的新 id。">日志必须是 JSON 数组</button>
+<button type="button" class="reference-step" data-start="75" data-end="85" data-note="示例 body 和真实 body 都有文本 id 才记录。没有 id 的响应（例如 balance）跳过。">示例 body 和真实 body 都有文本 id 才记录</button>
+<button type="button" class="reference-step" data-start="87" data-end="95" data-note="替换前把旧 id 按长度从长到短排序。这是重构时加的保护，报告只说了要建 mapping。">替换前把旧 id 按长度从长到短排序</button>
+<button type="button" class="reference-step" data-start="97" data-end="106" data-note="日志里的 url 是路径。拼到测试服务器或 api.stripe.com 的根上。">日志里的 url 是路径</button>
+</div>
+<p class="reference-note">点上面的按钮，看这一段在做什么。</p>
+<pre class="solution-code"><code>package com.stripe.practice.replay;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class RequestReplayer {
+  private final ObjectMapper mapper = new ObjectMapper();
+  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+
+  public List&lt;Integer&gt; replay(Path logFile, URI baseUrl) throws IOException {
+    return sendAll(logFile, baseUrl, false);
+  }
+
+  public List&lt;Integer&gt; replayPropagatingIds(Path logFile, URI baseUrl) throws IOException {
+    return sendAll(logFile, baseUrl, true);
+  }
+
+  private List&lt;Integer&gt; sendAll(Path logFile, URI baseUrl, boolean propagateIds) throws IOException {
+    JsonNode calls = mapper.readTree(logFile.toFile());
+    if (!calls.isArray()) {
+      throw new IOException(&quot;Request log must be a JSON array: &quot; + logFile);
+    }
+    Map&lt;String, String&gt; idMap = new LinkedHashMap&lt;&gt;();
+    List&lt;Integer&gt; statuses = new ArrayList&lt;&gt;();
+    for (JsonNode call : calls) {
+      String method = call.get(&quot;method&quot;).asText();
+      String url = call.get(&quot;url&quot;).asText();
+      String body = call.path(&quot;body&quot;).asText(&quot;&quot;);
+      if (propagateIds) {
+        url = substitute(url, idMap);
+        body = substitute(body, idMap);
+      }
+      HttpRequest.Builder builder = HttpRequest.newBuilder(resolve(baseUrl, url))
+          .timeout(Duration.ofSeconds(10));
+      JsonNode headers = call.get(&quot;headers&quot;);
+      if (headers != null &amp;&amp; headers.isObject()) {
+        Iterator&lt;Map.Entry&lt;String, JsonNode&gt;&gt; fields = headers.fields();
+        while (fields.hasNext()) {
+          Map.Entry&lt;String, JsonNode&gt; header = fields.next();
+          builder.header(header.getKey(), header.getValue().asText());
+        }
+      }
+      HttpRequest.BodyPublisher publisher = body.isEmpty()
+          ? HttpRequest.BodyPublishers.noBody()
+          : HttpRequest.BodyPublishers.ofString(body);
+      builder.method(method, publisher);
+      HttpResponse&lt;String&gt; response;
+      try {
+        response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new IOException(&quot;Interrupted replaying &quot; + method + &quot; &quot; + url, e);
+      }
+      statuses.add(response.statusCode());
+      if (propagateIds) {
+        rememberId(call, response.body(), idMap);
+      }
+    }
+    return statuses;
+  }
+
+  private void rememberId(JsonNode call, String responseBody, Map&lt;String, String&gt; idMap) throws IOException {
+    JsonNode sampleId = call.path(&quot;response&quot;).path(&quot;body&quot;).path(&quot;id&quot;);
+    if (!sampleId.isTextual()) {
+      return;
+    }
+    JsonNode actual = mapper.readTree(responseBody);
+    JsonNode actualId = actual.get(&quot;id&quot;);
+    if (actualId != null &amp;&amp; actualId.isTextual()) {
+      idMap.put(sampleId.asText(), actualId.asText());
+    }
+  }
+
+  private static String substitute(String text, Map&lt;String, String&gt; idMap) {
+    List&lt;String&gt; keys = new ArrayList&lt;&gt;(idMap.keySet());
+    keys.sort(Comparator.comparingInt(String::length).reversed());
+    String updated = text;
+    for (String loggedId : keys) {
+      updated = updated.replace(loggedId, idMap.get(loggedId));
+    }
+    return updated;
+  }
+
+  private static URI resolve(URI baseUrl, String path) {
+    String root = baseUrl.toString();
+    if (root.endsWith(&quot;/&quot;)) {
+      root = root.substring(0, root.length() - 1);
+    }
+    if (!path.startsWith(&quot;/&quot;)) {
+      path = &quot;/&quot; + path;
+    }
+    return URI.create(root + path);
+  }
+}
+</code></pre>
+</section>
+</section>
+
+<footer><a href="02-bikemap.html">← BikeMap</a> · <a href="index.html">全部题目</a> · 下一题 <a href="04-reconciliation.html">清分对账</a></footer>
+</main>
+</body>
+</html>
